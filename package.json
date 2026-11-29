@@ -1,0 +1,27 @@
+{
+  "name": "openluogu",
+  "version": "0.1.0",
+  "private": true,
+  "description": "A self-hosted open-source algorithm learning and online judge platform.",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/TNTnext/OpenLuogu.git"
+  },
+  "homepage": "https://github.com/TNTnext/OpenLuogu#readme",
+  "bugs": {
+    "url": "https://github.com/TNTnext/OpenLuogu/issues"
+  },
+  "packageManager": "pnpm@10.33.0",
+  "scripts": {
+    "dev": "pnpm --filter @openluogu/web dev",
+    "dev:api": "cargo run -p openluogu-api",
+    "dev:judge": "cargo run -p openluogu-judge",
+    "build": "pnpm --filter @openluogu/web build",
+    "lint": "pnpm --filter @openluogu/web lint",
+    "typecheck": "pnpm --filter @openluogu/web typecheck",
+    "test": "pnpm --filter @openluogu/web test",
+    "test:e2e": "pnpm --filter @openluogu/web test:e2e",
+    "test:visual": "pnpm --filter @openluogu/web test:visual"
+  }
+}

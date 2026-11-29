@@ -1,0 +1,17 @@
+[package]
+name = "openluogu-judge"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[dependencies]
+anyhow.workspace = true
+dotenvy.workspace = true
+libc.workspace = true
+openluogu-domain = { path = "../domain" }
+sqlx.workspace = true
+tokio.workspace = true
+tracing.workspace = true
+tracing-subscriber.workspace = true
+uuid.workspace = true
