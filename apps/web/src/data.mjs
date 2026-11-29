@@ -17,20 +17,71 @@ export function manifest() {
   return manifestCache;
 }
 
+export function mirrorPageKey(pathname) {
+  const value = String(pathname).replaceAll("\\", "/").replace(/\/+$/, "") || "/";
+  if (value === "/") return "@page/home";
+  if (value === "/problem/list" || value === "/ti") return "@page/problem-list";
+  if (value.startsWith("/problem/")) return "@page/problem-detail";
+  if (value === "/contest/list") return "@page/contest-list";
+  if (value.startsWith("/contest/")) return "@page/contest-detail";
+  if (value === "/discuss" || value === "/discussion") {
+    return "@page/discussion-list";
+  }
+  if (value.startsWith("/discuss/") || value.startsWith("/discussion/")) {
+    return "@page/discussion-detail";
+  }
+  if (value === "/article") return "@page/article-list";
+  if (value.startsWith("/article/")) return "@page/article-detail";
+  if (value === "/training/list" || value === "/learn") {
+    return "@page/training-list";
+  }
+  if (value.startsWith("/training/")) return "@page/training-detail";
+  if (value === "/record/list") return "@page/record-list";
+  if (value.startsWith("/record/")) return "@page/record-detail";
+  if (value === "/class") return "@page/class";
+  if (value.startsWith("/class/")) return "@page/class-detail";
+  if (value === "/help-center" || value.startsWith("/help-center/")) {
+    return "@page/help";
+  }
+  if (value === "/ticket") return "@page/ticket";
+  if (value === "/login" || value === "/register") return "@page/auth";
+  if (value === "/user") return "@page/user";
+  if (value === "/admin") return "@page/admin";
+  if (value === "/api") return "@page/api";
+  return "@page/problem-list";
+}
+
 export function resolveMirrorPage(pathname, search = "") {
   const pages = manifest().pages;
   let normalizedPath =
     String(pathname).replaceAll("\\", "/").replace(/\/+$/, "") || "/";
-  if (normalizedPath.startsWith("/@shell/")) {
+  normalizedPath = normalizedPath.replace(/^\/+@page\//, "@page/");
+  if (normalizedPath.startsWith("/@page/")) {
     normalizedPath = normalizedPath.slice(1);
   }
 
-  if (normalizedPath.startsWith("@shell/")) {
-    return (
-      pages[normalizedPath] ??
-      pages["@shell/problem-list"] ??
-      Object.values(pages)[0]
-    );
+  if (normalizedPath.startsWith("@page/")) {
+    return pages[normalizedPath] ?? pages[mirrorPageKey("/")];
+  }
+
+  const shellAliases = new Map([
+    ["@shell/home", "@page/home"],
+    ["@shell/problem-list", "@page/problem-list"],
+    ["@shell/problem-detail", "@page/problem-detail"],
+    ["@shell/contest-list", "@page/contest-list"],
+    ["@shell/contest-detail", "@page/contest-detail"],
+    ["@shell/discussion-list", "@page/discussion-list"],
+    ["@shell/discussion-detail", "@page/discussion-detail"],
+    ["@shell/article-list", "@page/article-list"],
+    ["@shell/article-detail", "@page/article-detail"],
+    ["@shell/training-list", "@page/training-list"],
+    ["@shell/record-list", "@page/record-list"],
+    ["@shell/class", "@page/class"],
+    ["@shell/help", "@page/help"],
+    ["@shell/ticket", "@page/ticket"],
+  ]);
+  if (shellAliases.has(normalizedPath)) {
+    return pages[shellAliases.get(normalizedPath)];
   }
 
   const candidates = [];
@@ -62,15 +113,15 @@ export function resolveMirrorPage(pathname, search = "") {
     if (pages[candidate]) return pages[candidate];
   }
   const shellFallbacks = [
-    ["/help-center", "@shell/help"],
-    ["/class", "@shell/class"],
-    ["/problem/", "@shell/problem-detail"],
-    ["/contest/", "@shell/contest-detail"],
-    ["/discuss/", "@shell/discussion-detail"],
-    ["/discussion/", "@shell/discussion-detail"],
-    ["/article/", "@shell/article-detail"],
-    ["/training/", "@shell/training-list"],
-    ["/record/", "@shell/record-list"],
+    ["/help-center", "@page/help"],
+    ["/class", "@page/class"],
+    ["/problem/", "@page/problem-detail"],
+    ["/contest/", "@page/contest-detail"],
+    ["/discuss/", "@page/discussion-detail"],
+    ["/discussion/", "@page/discussion-detail"],
+    ["/article/", "@page/article-detail"],
+    ["/training/", "@page/training-detail"],
+    ["/record/", "@page/record-detail"],
   ];
   for (const [prefix, shell] of shellFallbacks) {
     if (
@@ -81,8 +132,9 @@ export function resolveMirrorPage(pathname, search = "") {
     }
   }
   return (
-    pages["@shell/problem-list"] ??
-    pages["/"] ??
+    pages[mirrorPageKey(normalizedPath)] ??
+    pages["@page/problem-list"] ??
+    pages["@page/home"] ??
     Object.values(pages)[0]
   );
 }

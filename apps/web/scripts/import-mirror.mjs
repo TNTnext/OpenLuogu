@@ -2,6 +2,7 @@ import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { createRequire } from "node:module";
 import { load } from "cheerio";
 
 const appRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -12,24 +13,38 @@ const source = path.resolve(
 );
 const target = path.join(appRoot, "mirror");
 const skippedAssetExtensions = new Set([".js", ".map", ".php"]);
+const fontExtensions = new Set([".woff2", ".woff", ".ttf"]);
+const require = createRequire(import.meta.url);
+const katexFontRoot = path.join(
+  path.dirname(require.resolve("katex/package.json")),
+  "dist",
+  "fonts",
+);
 const placeholderImage =
   "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='8' fill='%23eaf2fb'/%3E%3Cpath d='M16 44l10-12 7 8 6-7 9 11H16z' fill='%2398afc8'/%3E%3Ccircle cx='23' cy='23' r='5' fill='%2398afc8'/%3E%3C/svg%3E";
 
-const shellDefinitions = [
-  { key: "@shell/home", sourceRoute: "/" },
-  { key: "@shell/problem-list", sourceRoute: "/problem/list" },
-  { key: "@shell/problem-detail", sourceRoute: "/problem/P1001" },
-  { key: "@shell/contest-list", sourceRoute: "/contest/list" },
-  { key: "@shell/contest-detail", sourceRoute: "/contest/1" },
-  { key: "@shell/discussion-list", sourceRoute: "/discuss" },
-  { key: "@shell/discussion-detail", sourceRoute: "/discuss/1025406" },
-  { key: "@shell/article-list", sourceRoute: "/article" },
-  { key: "@shell/article-detail", sourceRoute: "/article/collection/209" },
-  { key: "@shell/training-list", sourceRoute: "/training/list" },
-  { key: "@shell/record-list", sourceRoute: "/record/list" },
-  { key: "@shell/class", sourceRoute: "class.luogu.com.cn/" },
-  { key: "@shell/help", sourceRoute: "help.luogu.com.cn/" },
-  { key: "@shell/ticket", sourceRoute: "/ticket" },
+const pageDefinitions = [
+  { key: "@page/home", sourceRoute: "/" },
+  { key: "@page/problem-list", sourceRoute: "/problem/list" },
+  { key: "@page/problem-detail", sourceRoute: "/problem/P1001" },
+  { key: "@page/contest-list", sourceRoute: "/contest/list" },
+  { key: "@page/contest-detail", sourceRoute: "/contest/1" },
+  { key: "@page/discussion-list", sourceRoute: "/discuss" },
+  { key: "@page/discussion-detail", sourceRoute: "/discuss/1025406" },
+  { key: "@page/article-list", sourceRoute: "/article" },
+  { key: "@page/article-detail", sourceRoute: "/article/collection/209" },
+  { key: "@page/training-list", sourceRoute: "/training/list" },
+  { key: "@page/training-detail", sourceRoute: "/training/list" },
+  { key: "@page/record-list", sourceRoute: "/record/list?user=2431068" },
+  { key: "@page/record-detail", sourceRoute: "/record/list?user=2431068" },
+  { key: "@page/class", sourceRoute: "class.luogu.com.cn/" },
+  { key: "@page/class-detail", sourceRoute: "class.luogu.com.cn/" },
+  { key: "@page/help", sourceRoute: "help.luogu.com.cn/" },
+  { key: "@page/ticket", sourceRoute: "/ticket" },
+  { key: "@page/auth", sourceRoute: "/user/setting" },
+  { key: "@page/user", sourceRoute: "/user/2431068" },
+  { key: "@page/admin", sourceRoute: "/judgement/admins" },
+  { key: "@page/api", sourceRoute: "help.luogu.com.cn/" },
 ];
 
 function fail(message) {
@@ -53,9 +68,13 @@ function sourceUrl(value) {
   return decoded;
 }
 
-function sourceOrigin(shellKey) {
-  if (shellKey === "@shell/class") return "https://class.luogu.com.cn";
-  if (shellKey === "@shell/help") return "https://help.luogu.com.cn";
+function sourceOrigin(pageKey) {
+  if (pageKey === "@page/class" || pageKey === "@page/class-detail") {
+    return "https://class.luogu.com.cn";
+  }
+  if (pageKey === "@page/help" || pageKey === "@page/api") {
+    return "https://help.luogu.com.cn";
+  }
   return "https://www.luogu.com.cn";
 }
 
@@ -127,11 +146,37 @@ function localiseAssetValue(
   return fallback;
 }
 
+const fontFiles = new Map();
+const fontSources = new Map();
+
+function registerFont(basename, filename, sourceUrl) {
+  const extension = path.extname(basename).toLowerCase();
+  if (!fontExtensions.has(extension) || fontFiles.has(basename)) return;
+  fontFiles.set(basename, filename);
+  fontSources.set(basename, sourceUrl);
+}
+
+function localiseFontValue(raw) {
+  const clean = String(raw ?? "").split(/[?#]/, 1)[0].replaceAll("\\", "/");
+  const match = path.posix.basename(clean).match(
+    /(KaTeX_[A-Za-z0-9_-]+?)(?:\.[a-f0-9]{6,})?\.(woff2|woff|ttf|eot)$/i,
+  );
+  if (!match) return null;
+  let extension = match[2].toLowerCase();
+  if (extension === "eot") {
+    extension = "woff2";
+  }
+  const basename = `${match[1]}.${extension}`;
+  return fontFiles.has(basename) ? publicAssetPath(basename) : null;
+}
+
 function sanitizeCss(css, remoteAssets, usedAssets, origin) {
   let output = String(css);
   output = output.replace(
     /url\(\s*(["']?)([^"')\s]+)\1\s*\)/gi,
     (match, _quote, raw) => {
+      const font = localiseFontValue(raw);
+      if (font) return `url("${font}")`;
       if (
         !isRemote(raw) &&
         !/^\/?(?:img|assets|static|fonts?)\//i.test(raw)
@@ -264,9 +309,9 @@ function localiseNavigationLink(raw, origin) {
   return value;
 }
 
-function sanitizeHtml(html, shellKey, remoteAssets, usedAssets) {
+function sanitizeHtml(html, pageKey, remoteAssets, usedAssets) {
   const $ = load(html, { decodeEntities: true });
-  const origin = sourceOrigin(shellKey);
+  const origin = sourceOrigin(pageKey);
 
   $("script, iframe, noscript, base").remove();
   $("*")
@@ -364,6 +409,12 @@ function sanitizeHtml(html, shellKey, remoteAssets, usedAssets) {
       node.remove();
       return;
     }
+    if (
+      /^\/(?:chat|image|paste|theme|ranking|judgement)(?:\/|$)/.test(local)
+    ) {
+      node.remove();
+      return;
+    }
     node.attr("href", local);
     if (local.startsWith("/") || local.startsWith("#")) {
       node.removeAttr("target").removeAttr("rel");
@@ -375,6 +426,16 @@ function sanitizeHtml(html, shellKey, remoteAssets, usedAssets) {
       node.attr("rel", "nofollow noopener noreferrer").attr("target", "_blank");
     }
   });
+
+  $("body *")
+    .contents()
+    .filter((_, node) => node.type === "text")
+    .each((_, node) => {
+      node.data = node.data.replace(
+        /https?:\/\/\S*?luogu(?:\.com\.cn)?\S*/gi,
+        "",
+      );
+    });
 
   $("[style]").each((_, element) => {
     const node = $(element);
@@ -391,33 +452,30 @@ function sanitizeHtml(html, shellKey, remoteAssets, usedAssets) {
   $(".footer-container .img-container, .footer-container .bold").remove();
   $("img[alt='Luogu'], img[alt='luogu']").attr("alt", "OpenLuogu");
 
-  $("main").each((_, element) => {
-    const main = $(element);
-    const wraps = main.find(".columba-content-wrap");
-    if (wraps.length) {
-      wraps.each((__, wrap) => $(wrap).empty());
-    } else {
-      main.empty();
-    }
-  });
-
   const titles = {
-    "@shell/home": "首页",
-    "@shell/problem-list": "题目列表",
-    "@shell/problem-detail": "题目详情",
-    "@shell/contest-list": "比赛",
-    "@shell/contest-detail": "比赛详情",
-    "@shell/discussion-list": "讨论社区",
-    "@shell/discussion-detail": "讨论详情",
-    "@shell/article-list": "文章广场",
-    "@shell/article-detail": "文章详情",
-    "@shell/training-list": "训练题单",
-    "@shell/record-list": "评测记录",
-    "@shell/class": "网校",
-    "@shell/help": "帮助中心",
-    "@shell/ticket": "帮助工单",
+    "@page/home": "首页",
+    "@page/problem-list": "题目列表",
+    "@page/problem-detail": "题目详情",
+    "@page/contest-list": "比赛",
+    "@page/contest-detail": "比赛详情",
+    "@page/discussion-list": "讨论社区",
+    "@page/discussion-detail": "讨论详情",
+    "@page/article-list": "文章广场",
+    "@page/article-detail": "文章详情",
+    "@page/training-list": "训练题单",
+    "@page/training-detail": "训练详情",
+    "@page/record-list": "评测记录",
+    "@page/record-detail": "评测详情",
+    "@page/class": "网校",
+    "@page/class-detail": "课程",
+    "@page/help": "帮助中心",
+    "@page/ticket": "帮助工单",
+    "@page/auth": "账号",
+    "@page/user": "个人中心",
+    "@page/admin": "管理后台",
+    "@page/api": "开放 API",
   };
-  $("title").text(`${titles[shellKey] ?? "OpenLuogu"} - OpenLuogu`);
+  $("title").text(`${titles[pageKey] ?? "OpenLuogu"} - OpenLuogu`);
   $("meta[name='description']").remove();
   $("meta[property^='og:'], meta[name^='twitter:']").remove();
   $("head").append(
@@ -428,6 +486,7 @@ function sanitizeHtml(html, shellKey, remoteAssets, usedAssets) {
   $("head").append('<meta name="application-name" content="OpenLuogu">');
   $("head").append('<meta name="theme-color" content="#f4f7fb">');
   $("meta[name='viewport']").attr("content", "width=1440");
+  $("body").attr("data-openluogu-page", pageKey.replace("@page/", ""));
 
   let output = $.html();
   output = output
@@ -440,6 +499,7 @@ function sanitizeHtml(html, shellKey, remoteAssets, usedAssets) {
     .replace(/\bLuogu\b/g, "OpenLuogu")
     .replace(/OpenLuoguOpenLuogu/g, "OpenLuogu")
     .replace(/OpenLuogu\s+OpenLuogu/g, "OpenLuogu")
+    .replace(/https?:\/\/(?:www|class|ti|help)\.luogu\.com\.cn/gi, "")
     .replace(/OpenLuogu © Developed by the Luogu Dev Team/g, "OpenLuogu contributors")
     .replace(/上海OpenLuogu网络科技有限公司/g, "OpenLuogu contributors")
     .replace(/(?:沪|京|粤|浙)ICP备[^<]*/gi, "")
@@ -450,6 +510,8 @@ function sanitizeHtml(html, shellKey, remoteAssets, usedAssets) {
     )
     .replace(/2013-2026, © OpenLuogu All rights reserved\./g, "© 2026 OpenLuogu contributors");
 
+  const rendered = load(output, { decodeEntities: true });
+  const visibleText = rendered("body").text().replace(/\s+/g, " ");
   const issues = [
     ["captured account", /linlinlearnoi|2431068/i],
     ["session cookie", /ol_session\s*=/i],
@@ -457,22 +519,22 @@ function sanitizeHtml(html, shellKey, remoteAssets, usedAssets) {
     ["remote script", /<script[^>]+https?:\/\//i],
     ["commented script", /<!--[\s\S]*?(?:script|recaptcha)[\s\S]*?-->/i],
     ["old domain", /(?:www|class|ti|help)\.luogu\.com\.cn/i],
-    ["old brand text", /洛谷|\bLuogu\b/i],
+    ["old brand text", /洛谷|\bLuogu\b/i, visibleText],
     ["ICP filing", /ICP备|增值电信业务经营许可证/i],
   ]
-    .map(([name, pattern]) => {
-      const match = output.match(pattern);
+    .map(([name, pattern, source = output]) => {
+      const match = source.match(pattern);
       if (!match) return null;
       const offset = Math.max(0, (match.index ?? 0) - 90);
       return [
         name,
-        `${match[0]} :: ${output.slice(offset, offset + 240).replaceAll("\n", " ")}`,
+        `${match[0]} :: ${source.slice(offset, offset + 240).replaceAll("\n", " ")}`,
       ];
     })
     .filter(Boolean);
   if (issues.length) {
     fail(
-      `${shellKey} still contains ${issues
+      `${pageKey} still contains ${issues
         .map(([name, context]) => `${name} (${context})`)
         .join(", ")}`,
     );
@@ -495,6 +557,33 @@ const sourceManifest = JSON.parse(
   fs.readFileSync(path.join(source, "manifest.json"), "utf8"),
 );
 const sourcePages = new Map(Object.entries(sourceManifest.pages ?? {}));
+
+for (const [remote, relative] of Object.entries(
+  sourceManifest.assets ?? {},
+)) {
+  let remoteBasename = "";
+  try {
+    remoteBasename = path.posix.basename(new URL(remote).pathname);
+  } catch {
+    continue;
+  }
+  const fontName = remoteBasename.match(
+    /(KaTeX_[A-Za-z0-9_-]+\.(?:woff2|woff|ttf))$/i,
+  )?.[1];
+  if (!fontName) continue;
+  const filename = path.join(source, normalizeRelative(relative));
+  if (fs.existsSync(filename)) {
+    registerFont(fontName, filename, remote);
+  }
+}
+for (const basename of fs.readdirSync(katexFontRoot)) {
+  registerFont(
+    basename,
+    path.join(katexFontRoot, basename),
+    `https://cdn.jsdelivr.net/npm/katex@0.16.22/dist/fonts/${basename}`,
+  );
+}
+
 const remoteAssets = new Map(
   Object.entries(sourceManifest.assets ?? {})
     .filter(([, relative]) => {
@@ -520,10 +609,13 @@ function originForAsset(relative) {
 }
 
 fs.rmSync(target, { recursive: true, force: true });
-fs.mkdirSync(path.join(target, "site", "shells"), { recursive: true });
+fs.mkdirSync(path.join(target, "site", "pages"), { recursive: true });
 fs.mkdirSync(path.join(target, "assets"), { recursive: true });
+for (const [basename, filename] of fontFiles) {
+  fs.copyFileSync(filename, path.join(target, "assets", basename));
+}
 
-for (const definition of shellDefinitions) {
+for (const definition of pageDefinitions) {
   const relative = sourcePages.get(definition.sourceRoute);
   if (!relative) fail(`Source mirror is missing ${definition.sourceRoute}`);
   const filename = path.join(source, normalizeRelative(relative));
@@ -535,7 +627,7 @@ for (const definition of shellDefinitions) {
     remoteAssets,
     usedAssets,
   );
-  const outputRelative = `site/shells/${definition.key.replace(/^@shell\//, "")}.html`;
+  const outputRelative = `site/pages/${definition.key.replace(/^@page\//, "")}.html`;
   fs.writeFileSync(path.join(target, outputRelative), html);
   outputPages[definition.key] = outputRelative;
   pageReport.push({
@@ -589,6 +681,9 @@ const outputAssets = Object.fromEntries(
     })
     .filter(Boolean),
 );
+for (const [basename, sourceUrl] of fontSources) {
+  outputAssets[sourceUrl] = `assets/${basename}`;
+}
 
 const outputManifest = {
   generatedAt: new Date().toISOString(),
@@ -607,7 +702,7 @@ const provenance = {
   generatedAt: new Date().toISOString(),
   sourceArchive: "luogu-mirror-20261129.zip",
   scope:
-    "Desktop shell, styles, fonts and background assets used to preserve the supplied frontend's visual system. Captured account data, page bodies, scripts, CSRF tokens and mobile navigation were removed.",
+    "Complete desktop page DOM imported from the supplied frontend snapshot. Captured account data, session state, CSRF tokens, executable scripts and mobile navigation were removed; styles, fonts and referenced media were localised.",
   licensing:
     "The MIT license covers project-owned code and original OpenLuogu assets. Imported reference assets retain their upstream provenance and are not relicensed by MIT.",
   pages: pageReport,
@@ -621,7 +716,16 @@ const provenance = {
       sourceUrl: remote,
       sha256: hashFile(path.join(target, "assets", path.posix.basename(relative))),
     };
-  }),
+  }).concat(
+    [...fontFiles.entries()]
+      .sort(([left], [right]) => left.localeCompare(right))
+      .map(([basename, sourceUrl]) => ({
+        output: `assets/${basename}`,
+        originalPath: `dist/fonts/${basename}`,
+        sourceUrl: fontSources.get(basename) ?? sourceUrl,
+        sha256: hashFile(path.join(target, "assets", basename)),
+      })),
+  ),
 };
 fs.writeFileSync(
   path.join(target, "provenance.json"),

@@ -38,3 +38,15 @@ test("desktop layout keeps the mirror minimum content width", async ({ page }) =
   );
   expect(Number.parseInt(minWidth, 10)).toBeGreaterThanOrEqual(1240);
 });
+
+test("local fonts load and unknown mirror assets return a clean 404", async ({
+  request,
+}) => {
+  const font = await request.get("/__a/KaTeX_Main-Regular.woff2");
+  expect(font.status()).toBe(200);
+  expect(font.headers()["content-type"]).toBe("font/woff2");
+
+  const missing = await request.get("/__a/does-not-exist.woff2");
+  expect(missing.status()).toBe(404);
+  expect(await missing.text()).toBe("Not found");
+});

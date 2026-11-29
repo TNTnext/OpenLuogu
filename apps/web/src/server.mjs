@@ -13,36 +13,12 @@ import {
 } from "./config.mjs";
 import {
   mirrorAssetPath,
+  mirrorPageKey,
   safeApiRequest,
   sessionContext,
 } from "./data.mjs";
-import { renderCustomPage } from "./html.mjs";
+import { renderMirrorPage } from "./html.mjs";
 import { canonicalPath } from "./routes.mjs";
-import {
-  adminPage,
-  apiDocsPage,
-  articleDetailPage,
-  articleListPage,
-  authPage,
-  contestDetailPage,
-  contestListPage,
-  courseDetailPage,
-  courseListPage,
-  discussionDetailPage,
-  discussionListPage,
-  helpDetailPage,
-  helpListPage,
-  homePage,
-  notFoundPage,
-  problemDetailPage,
-  problemListPage,
-  recordDetailPage,
-  recordListPage,
-  ticketPage,
-  trainingDetailPage,
-  trainingListPage,
-  userPage,
-} from "./templates.mjs";
 
 const uuidPattern =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[1-7][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -251,6 +227,47 @@ function contextWith(query, session, extra = {}) {
   };
 }
 
+const pageTitles = {
+  "@page/home": "首页",
+  "@page/problem-list": "题目列表",
+  "@page/problem-detail": "题目详情",
+  "@page/contest-list": "比赛",
+  "@page/contest-detail": "比赛详情",
+  "@page/discussion-list": "讨论社区",
+  "@page/discussion-detail": "讨论详情",
+  "@page/article-list": "文章广场",
+  "@page/article-detail": "文章详情",
+  "@page/training-list": "训练题单",
+  "@page/training-detail": "训练详情",
+  "@page/record-list": "评测记录",
+  "@page/record-detail": "评测详情",
+  "@page/class": "网校",
+  "@page/class-detail": "课程",
+  "@page/help": "帮助中心",
+  "@page/ticket": "帮助工单",
+  "@page/auth": "账号",
+  "@page/user": "个人中心",
+  "@page/admin": "管理后台",
+  "@page/api": "开放 API",
+};
+
+function pageResult(pageKey, data, query, session, extra = {}) {
+  const {
+    status = 200,
+    pending = false,
+    recordId = null,
+    title = pageTitles[pageKey] ?? "OpenLuogu",
+  } = extra;
+  return {
+    pageKey,
+    data,
+    title,
+    status,
+    pending,
+    context: contextWith(query, session, { pending, recordId }),
+  };
+}
+
 async function loadPage(url, cookie) {
   const pathname = canonicalPath(url.pathname);
   const query = queryObject(url.searchParams);
@@ -267,19 +284,29 @@ async function loadPage(url, cookie) {
         safeApiRequest("/api/v1/trainings", cookie),
         safeApiRequest("/api/v1/courses", cookie),
       ]);
-    const result = homePage({
-      problems: problems.data,
-      contests: contests.data,
-      discussions: discussions.data,
-      articles: articles.data,
-      trainings: trainings.data,
-      courses: courses.data,
-      user: session.user,
-      error:
-        firstError(problems, contests, discussions, articles, trainings, courses) ??
-        pageError,
-    });
-    return { ...result, context: contextWith(query, session) };
+    return pageResult(
+      "@page/home",
+      {
+        problems: problems.data,
+        contests: contests.data,
+        discussions: discussions.data,
+        articles: articles.data,
+        trainings: trainings.data,
+        courses: courses.data,
+        user: session.user,
+        error:
+          firstError(
+            problems,
+            contests,
+            discussions,
+            articles,
+            trainings,
+            courses,
+          ) ?? pageError,
+      },
+      query,
+      session,
+    );
   }
 
   if (pathname === "/problem/list" || pathname === "/ti") {
@@ -287,13 +314,17 @@ async function loadPage(url, cookie) {
     if (query.q) search.set("q", query.q);
     if (query.difficulty) search.set("difficulty", query.difficulty);
     const result = await safeApiRequest(`/api/v1/problems?${search}`, cookie);
-    const page = problemListPage({
-      problems: result.data,
+    return pageResult(
+      "@page/problem-list",
+      {
+        problems: result.data,
+        query,
+        error: result.error ?? pageError,
+        quiz: pathname === "/ti",
+      },
       query,
-      error: result.error ?? pageError,
-      quiz: pathname === "/ti",
-    });
-    return { ...page, context: contextWith(query, session) };
+      session,
+    );
   }
 
   const problemMatch = pathname.match(/^\/problem\/([^/]+)$/);
@@ -309,12 +340,16 @@ async function loadPage(url, cookie) {
       cookie,
     );
     if (!result.data && result.status === 404) return null;
-    const page = problemDetailPage({
-      problem: result.data,
-      error: result.error ?? pageError,
-      user: session.user,
-    });
-    return { ...page, context: contextWith(query, session) };
+    return pageResult(
+      "@page/problem-detail",
+      {
+        problem: result.data,
+        error: result.error ?? pageError,
+        user: session.user,
+      },
+      query,
+      session,
+    );
   }
 
   if (pathname === "/record/list") {
@@ -325,16 +360,24 @@ async function loadPage(url, cookie) {
         `/api/v1/submissions?${search}`,
         cookie,
       );
-      const page = recordListPage({
-        records: result.data,
-        error: result.error ?? pageError,
-        user: session.user,
+      return pageResult(
+        "@page/record-list",
+        {
+          records: result.data,
+          error: result.error ?? pageError,
+          user: session.user,
+          query,
+        },
         query,
-      });
-      return { ...page, context: contextWith(query, session) };
+        session,
+      );
     }
-    const page = recordListPage({ records: null, user: null, query });
-    return { ...page, context: contextWith(query, session) };
+    return pageResult(
+      "@page/record-list",
+      { records: null, user: null, query },
+      query,
+      session,
+    );
   }
 
   const recordMatch = pathname.match(/^\/record\/([^/]+)$/);
@@ -345,23 +388,28 @@ async function loadPage(url, cookie) {
       cookie,
     );
     if (!result.data && result.status === 404) return null;
-    const page = recordDetailPage({
-      record: result.data,
-      error: result.error ?? pageError,
-    });
-    return {
-      ...page,
-      context: contextWith(query, session, { recordId: recordMatch[1] }),
-    };
+    return pageResult(
+      "@page/record-detail",
+      { record: result.data, error: result.error ?? pageError },
+      query,
+      session,
+      {
+        recordId: recordMatch[1],
+        pending: ["queued", "judging", "compiling", "running"].includes(
+          result.data?.status,
+        ),
+      },
+    );
   }
 
   if (pathname === "/contest/list") {
     const result = await safeApiRequest("/api/v1/contests", cookie);
-    const page = contestListPage({
-      contests: result.data,
-      error: result.error ?? pageError,
-    });
-    return { ...page, context: contextWith(query, session) };
+    return pageResult(
+      "@page/contest-list",
+      { contests: result.data, error: result.error ?? pageError },
+      query,
+      session,
+    );
   }
 
   const contestMatch = pathname.match(/^\/contest\/([^/]+)(?:\/ranking)?$/);
@@ -371,20 +419,22 @@ async function loadPage(url, cookie) {
       cookie,
     );
     if (!result.data && result.status === 404) return null;
-    const page = contestDetailPage({
-      contest: result.data,
-      error: result.error ?? pageError,
-    });
-    return { ...page, context: contextWith(query, session) };
+    return pageResult(
+      "@page/contest-detail",
+      { contest: result.data, error: result.error ?? pageError },
+      query,
+      session,
+    );
   }
 
   if (pathname === "/discuss") {
     const result = await safeApiRequest("/api/v1/discussions", cookie);
-    const page = discussionListPage({
-      discussions: result.data,
-      error: result.error ?? pageError,
-    });
-    return { ...page, context: contextWith(query, session) };
+    return pageResult(
+      "@page/discussion-list",
+      { discussions: result.data, error: result.error ?? pageError },
+      query,
+      session,
+    );
   }
 
   const discussionMatch = pathname.match(/^\/discuss\/([^/]+)$/);
@@ -395,21 +445,26 @@ async function loadPage(url, cookie) {
       cookie,
     );
     if (!result.data && result.status === 404) return null;
-    const page = discussionDetailPage({
-      discussion: result.data,
-      error: result.error ?? pageError,
-      user: session.user,
-    });
-    return { ...page, context: contextWith(query, session) };
+    return pageResult(
+      "@page/discussion-detail",
+      {
+        discussion: result.data,
+        error: result.error ?? pageError,
+        user: session.user,
+      },
+      query,
+      session,
+    );
   }
 
   if (pathname === "/article") {
     const result = await safeApiRequest("/api/v1/articles", cookie);
-    const page = articleListPage({
-      articles: result.data,
-      error: result.error ?? pageError,
-    });
-    return { ...page, context: contextWith(query, session) };
+    return pageResult(
+      "@page/article-list",
+      { articles: result.data, error: result.error ?? pageError },
+      query,
+      session,
+    );
   }
 
   const articleMatch = pathname.match(/^\/article\/([^/]+)$/);
@@ -419,20 +474,22 @@ async function loadPage(url, cookie) {
       cookie,
     );
     if (!result.data && result.status === 404) return null;
-    const page = articleDetailPage({
-      article: result.data,
-      error: result.error ?? pageError,
-    });
-    return { ...page, context: contextWith(query, session) };
+    return pageResult(
+      "@page/article-detail",
+      { article: result.data, error: result.error ?? pageError },
+      query,
+      session,
+    );
   }
 
   if (pathname === "/training/list") {
     const result = await safeApiRequest("/api/v1/trainings", cookie);
-    const page = trainingListPage({
-      trainings: result.data,
-      error: result.error ?? pageError,
-    });
-    return { ...page, context: contextWith(query, session) };
+    return pageResult(
+      "@page/training-list",
+      { trainings: result.data, error: result.error ?? pageError },
+      query,
+      session,
+    );
   }
 
   const trainingMatch = pathname.match(/^\/training\/([^/]+)$/);
@@ -442,20 +499,22 @@ async function loadPage(url, cookie) {
       cookie,
     );
     if (!result.data && result.status === 404) return null;
-    const page = trainingDetailPage({
-      training: result.data,
-      error: result.error ?? pageError,
-    });
-    return { ...page, context: contextWith(query, session) };
+    return pageResult(
+      "@page/training-detail",
+      { training: result.data, error: result.error ?? pageError },
+      query,
+      session,
+    );
   }
 
   if (pathname === "/class") {
     const result = await safeApiRequest("/api/v1/courses", cookie);
-    const page = courseListPage({
-      courses: result.data,
-      error: result.error ?? pageError,
-    });
-    return { ...page, context: contextWith(query, session) };
+    return pageResult(
+      "@page/class",
+      { courses: result.data, error: result.error ?? pageError },
+      query,
+      session,
+    );
   }
 
   const courseMatch = pathname.match(/^\/class\/([^/]+)$/);
@@ -465,20 +524,22 @@ async function loadPage(url, cookie) {
       cookie,
     );
     if (!result.data && result.status === 404) return null;
-    const page = courseDetailPage({
-      course: result.data,
-      error: result.error ?? pageError,
-    });
-    return { ...page, context: contextWith(query, session) };
+    return pageResult(
+      "@page/class-detail",
+      { course: result.data, error: result.error ?? pageError },
+      query,
+      session,
+    );
   }
 
   if (pathname === "/help-center") {
     const result = await safeApiRequest("/api/v1/help/articles", cookie);
-    const page = helpListPage({
-      articles: result.data,
-      error: result.error ?? pageError,
-    });
-    return { ...page, context: contextWith(query, session) };
+    return pageResult(
+      "@page/help",
+      { helpArticles: result.data, error: result.error ?? pageError },
+      query,
+      session,
+    );
   }
 
   const helpMatch = pathname.match(/^\/help-center\/([^/]+)$/);
@@ -488,63 +549,91 @@ async function loadPage(url, cookie) {
       cookie,
     );
     if (!result.data && result.status === 404) return null;
-    const page = helpDetailPage({
-      article: result.data,
-      error: result.error ?? pageError,
-    });
-    return { ...page, context: contextWith(query, session) };
+    return pageResult(
+      "@page/help",
+      { helpArticle: result.data, error: result.error ?? pageError },
+      query,
+      session,
+    );
   }
 
   if (pathname === "/login" || pathname === "/register") {
-    const page = authPage({
-      mode: pathname === "/login" ? "login" : "register",
-      next: safeNext(query.next, "/"),
-      user: session.user,
-    });
-    return { ...page, context: contextWith(query, session) };
+    const mode = pathname === "/login" ? "login" : "register";
+    return pageResult(
+      "@page/auth",
+      { mode, next: safeNext(query.next, "/"), user: session.user },
+      query,
+      session,
+      { title: mode === "login" ? "登录" : "注册" },
+    );
   }
 
   if (pathname === "/user") {
-    const page = userPage({ user: session.user });
-    return { ...page, context: contextWith(query, session) };
+    return pageResult(
+      "@page/user",
+      { user: session.user },
+      query,
+      session,
+    );
   }
 
   if (pathname === "/ticket") {
-    const page = ticketPage({ user: session.user, error: pageError });
-    return { ...page, context: contextWith(query, session) };
+    return pageResult(
+      "@page/ticket",
+      { user: session.user, error: pageError },
+      query,
+      session,
+    );
   }
 
   if (pathname === "/api") {
-    const page = apiDocsPage({ user: session.user, error: pageError });
-    return { ...page, context: contextWith(query, session) };
+    return pageResult(
+      "@page/api",
+      { api: true, user: session.user, error: pageError },
+      query,
+      session,
+    );
   }
 
   if (pathname === "/admin") {
     if (!session.user) {
-      return {
-        ...adminPage({ stats: null, users: null, user: null }),
-        status: 403,
-        context: contextWith(query, session),
-      };
+      return pageResult(
+        "@page/admin",
+        { stats: null, users: null, user: null, error: "需要登录管理员账号" },
+        query,
+        session,
+        { status: 403 },
+      );
     }
     if (session.user.role !== "admin") {
-      return {
-        ...adminPage({ stats: null, users: null, user: session.user }),
-        status: 403,
-        context: contextWith(query, session),
-      };
+      return pageResult(
+        "@page/admin",
+        {
+          stats: null,
+          users: null,
+          user: session.user,
+          error: "当前账号没有管理员权限",
+        },
+        query,
+        session,
+        { status: 403 },
+      );
     }
     const [stats, users] = await Promise.all([
       safeApiRequest("/api/v1/admin/stats", cookie),
       safeApiRequest("/api/v1/admin/users", cookie),
     ]);
-    const page = adminPage({
-      stats: stats.data,
-      users: users.data,
-      error: firstError(stats, users) ?? pageError,
-      user: session.user,
-    });
-    return { ...page, context: contextWith(query, session) };
+    return pageResult(
+      "@page/admin",
+      {
+        stats: stats.data,
+        users: users.data,
+        error: firstError(stats, users) ?? pageError,
+        user: session.user,
+      },
+      query,
+      session,
+    );
   }
 
   return null;
@@ -577,13 +666,14 @@ async function handleRequest(req, res) {
   if (url.pathname.startsWith(assetPrefix)) {
     const name = url.pathname.slice(assetPrefix.length);
     const filename = mirrorAssetPath(name);
-    if (!filename) {
-      send(req, res, 404, "Not found", {
+    if (
+      !filename ||
+      !serveFile(req, res, filename, "public, max-age=31536000, immutable")
+    ) {
+      send(res, 404, "Not found", {
         "content-type": "text/plain; charset=utf-8",
       });
-      return;
     }
-    serveFile(req, res, filename, "public, max-age=31536000, immutable");
     return;
   }
 
@@ -591,7 +681,7 @@ async function handleRequest(req, res) {
     const relative = url.pathname.slice(publicPrefix.length);
     const filename = safeResolve(publicRoot, relative);
     if (!filename || !serveFile(req, res, filename, "public, max-age=3600")) {
-      send(req, res, 404, "Not found", {
+      send(res, 404, "Not found", {
         "content-type": "text/plain; charset=utf-8",
       });
     }
@@ -612,19 +702,29 @@ async function handleRequest(req, res) {
   const page = await loadPage(url, cookie);
   if (!page) {
     const session = await sessionContext(cookie);
-    const missing = notFoundPage(url.pathname);
-    const html = renderCustomPage({
-      pathname: canonicalPath(url.pathname),
-      content: missing.content,
+    const pathname = canonicalPath(url.pathname);
+    const html = renderMirrorPage({
+      pathname,
+      pageKey: mirrorPageKey(pathname),
+      data: {
+        error: `页面不存在：${pathname}`,
+        problems: null,
+        contests: null,
+        discussions: null,
+        articles: null,
+        trainings: null,
+        courses: null,
+      },
       context: contextWith(queryObject(url.searchParams), session),
-      title: missing.title,
+      title: "页面不存在",
     });
     sendHtml(req, res, 404, html);
     return;
   }
-  const html = renderCustomPage({
+  const html = renderMirrorPage({
     pathname: canonicalPath(url.pathname),
-    content: page.content,
+    pageKey: page.pageKey,
+    data: page.data,
     context: page.context,
     title: page.title,
     pending: page.pending,

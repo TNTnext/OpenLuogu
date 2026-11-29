@@ -354,140 +354,140 @@ template {
 /* stylelint-disable font-family-no-missing-generic-family-keyword */
 @font-face {
   font-family: "KaTeX_AMS";
-  src: url(static.a79f1c3119cd700d.KaTeX_AMS-Regular.woff2) format("woff2"), url(static.1608a09b4aff30c2.KaTeX_AMS-Regular.woff) format("woff"), url(static.4aafdb685c2bf1c9.KaTeX_AMS-Regular.ttf) format("truetype");
+  src: url("/__a/KaTeX_AMS-Regular.woff2") format("woff2"), url("/__a/KaTeX_AMS-Regular.woff") format("woff"), url("/__a/KaTeX_AMS-Regular.ttf") format("truetype");
   font-weight: normal;
   font-style: normal;
   font-display: block;
 }
 @font-face {
   font-family: "KaTeX_Caligraphic";
-  src: url(static.ec17d132645b2c86.KaTeX_Caligraphic-Bold.woff2) format("woff2"), url(static.b67709187bb0654a.KaTeX_Caligraphic-Bold.woff) format("woff"), url(static.cce5b8ecea35407a.KaTeX_Caligraphic-Bold.ttf) format("truetype");
+  src: url("/__a/KaTeX_Caligraphic-Bold.woff2") format("woff2"), url("/__a/KaTeX_Caligraphic-Bold.woff") format("woff"), url("/__a/KaTeX_Caligraphic-Bold.ttf") format("truetype");
   font-weight: bold;
   font-style: normal;
   font-display: block;
 }
 @font-face {
   font-family: "KaTeX_Caligraphic";
-  src: url(static.55fac25845c12663.KaTeX_Caligraphic-Regular.woff2) format("woff2"), url(static.dad44a7fc678e2ca.KaTeX_Caligraphic-Regular.woff) format("woff"), url(static.07ef19e7b06429d4.KaTeX_Caligraphic-Regular.ttf) format("truetype");
+  src: url("/__a/KaTeX_Caligraphic-Regular.woff2") format("woff2"), url("/__a/KaTeX_Caligraphic-Regular.woff") format("woff"), url("/__a/KaTeX_Caligraphic-Regular.ttf") format("truetype");
   font-weight: normal;
   font-style: normal;
   font-display: block;
 }
 @font-face {
   font-family: "KaTeX_Fraktur";
-  src: url(static.d42a5579b0283025.KaTeX_Fraktur-Bold.woff2) format("woff2"), url(static.9f256b8593ce632e.KaTeX_Fraktur-Bold.woff) format("woff"), url(static.b18f59e1d1359581.KaTeX_Fraktur-Bold.ttf) format("truetype");
+  src: url("/__a/KaTeX_Fraktur-Bold.woff2") format("woff2"), url("/__a/KaTeX_Fraktur-Bold.woff") format("woff"), url("/__a/KaTeX_Fraktur-Bold.ttf") format("truetype");
   font-weight: bold;
   font-style: normal;
   font-display: block;
 }
 @font-face {
   font-family: "KaTeX_Fraktur";
-  src: url(static.d3c882a649b3f4fa.KaTeX_Fraktur-Regular.woff2) format("woff2"), url(static.7c1871215eef4da8.KaTeX_Fraktur-Regular.woff) format("woff"), url(static.ed38e79f5799ceca.KaTeX_Fraktur-Regular.ttf) format("truetype");
+  src: url("/__a/KaTeX_Fraktur-Regular.woff2") format("woff2"), url("/__a/KaTeX_Fraktur-Regular.woff") format("woff"), url("/__a/KaTeX_Fraktur-Regular.ttf") format("truetype");
   font-weight: normal;
   font-style: normal;
   font-display: block;
 }
 @font-face {
   font-family: "KaTeX_Main";
-  src: url(static.c3fb5ac22fd413f2.KaTeX_Main-Bold.woff2) format("woff2"), url(static.d181c4650dd0c0fe.KaTeX_Main-Bold.woff) format("woff"), url(static.b74a1a8b2c5d73c2.KaTeX_Main-Bold.ttf) format("truetype");
+  src: url("/__a/KaTeX_Main-Bold.woff2") format("woff2"), url("/__a/KaTeX_Main-Bold.woff") format("woff"), url("/__a/KaTeX_Main-Bold.ttf") format("truetype");
   font-weight: bold;
   font-style: normal;
   font-display: block;
 }
 @font-face {
   font-family: "KaTeX_Main";
-  src: url(static.6f2bb1dff24614a5.KaTeX_Main-BoldItalic.woff2) format("woff2"), url(static.e3f82f9d2724733a.KaTeX_Main-BoldItalic.woff) format("woff"), url(static.70d8b0a530ab8484.KaTeX_Main-BoldItalic.ttf) format("truetype");
+  src: url("/__a/KaTeX_Main-BoldItalic.woff2") format("woff2"), url("/__a/KaTeX_Main-BoldItalic.woff") format("woff"), url("/__a/KaTeX_Main-BoldItalic.ttf") format("truetype");
   font-weight: bold;
   font-style: italic;
   font-display: block;
 }
 @font-face {
   font-family: "KaTeX_Main";
-  src: url(static.8916142bec8821e7.KaTeX_Main-Italic.woff2) format("woff2"), url(static.9024d815ba48fa55.KaTeX_Main-Italic.woff) format("woff"), url(static.47373d1e512354bb.KaTeX_Main-Italic.ttf) format("truetype");
+  src: url("/__a/KaTeX_Main-Italic.woff2") format("woff2"), url("/__a/KaTeX_Main-Italic.woff") format("woff"), url("/__a/KaTeX_Main-Italic.ttf") format("truetype");
   font-weight: normal;
   font-style: italic;
   font-display: block;
 }
 @font-face {
   font-family: "KaTeX_Main";
-  src: url(static.0462f03bdf9d9e26.KaTeX_Main-Regular.woff2) format("woff2"), url(static.7f51fe034014000e.KaTeX_Main-Regular.woff) format("woff"), url(static.b7f8fe9b5f78a977.KaTeX_Main-Regular.ttf) format("truetype");
+  src: url("/__a/KaTeX_Main-Regular.woff2") format("woff2"), url("/__a/KaTeX_Main-Regular.woff") format("woff"), url("/__a/KaTeX_Main-Regular.ttf") format("truetype");
   font-weight: normal;
   font-style: normal;
   font-display: block;
 }
 @font-face {
   font-family: "KaTeX_Math";
-  src: url(static.572d331f69425f62.KaTeX_Math-BoldItalic.woff2) format("woff2"), url(static.f1035d8d5d945108.KaTeX_Math-BoldItalic.woff) format("woff"), url(static.a879cf8383e22737.KaTeX_Math-BoldItalic.ttf) format("truetype");
+  src: url("/__a/KaTeX_Math-BoldItalic.woff2") format("woff2"), url("/__a/KaTeX_Math-BoldItalic.woff") format("woff"), url("/__a/KaTeX_Math-BoldItalic.ttf") format("truetype");
   font-weight: bold;
   font-style: italic;
   font-display: block;
 }
 @font-face {
   font-family: "KaTeX_Math";
-  src: url(static.f28c23acad0b6d75.KaTeX_Math-Italic.woff2) format("woff2"), url(static.5295ba483ad9f51a.KaTeX_Math-Italic.woff) format("woff"), url(static.939bc64440a13865.KaTeX_Math-Italic.ttf) format("truetype");
+  src: url("/__a/KaTeX_Math-Italic.woff2") format("woff2"), url("/__a/KaTeX_Math-Italic.woff") format("woff"), url("/__a/KaTeX_Math-Italic.ttf") format("truetype");
   font-weight: normal;
   font-style: italic;
   font-display: block;
 }
 @font-face {
   font-family: "KaTeX_SansSerif";
-  src: url(static.8c5b5494b63adb73.KaTeX_SansSerif-Bold.woff2) format("woff2"), url(static.bf59d231c34de257.KaTeX_SansSerif-Bold.woff) format("woff"), url(static.94e1e8dc5ff5d517.KaTeX_SansSerif-Bold.ttf) format("truetype");
+  src: url("/__a/KaTeX_SansSerif-Bold.woff2") format("woff2"), url("/__a/KaTeX_SansSerif-Bold.woff") format("woff"), url("/__a/KaTeX_SansSerif-Bold.ttf") format("truetype");
   font-weight: bold;
   font-style: normal;
   font-display: block;
 }
 @font-face {
   font-family: "KaTeX_SansSerif";
-  src: url(static.3b1e59b3ba055bda.KaTeX_SansSerif-Italic.woff2) format("woff2"), url(static.7c9bc82b17fa2586.KaTeX_SansSerif-Italic.woff) format("woff"), url(static.b4c20c84d8259773.KaTeX_SansSerif-Italic.ttf) format("truetype");
+  src: url("/__a/KaTeX_SansSerif-Italic.woff2") format("woff2"), url("/__a/KaTeX_SansSerif-Italic.woff") format("woff"), url("/__a/KaTeX_SansSerif-Italic.ttf") format("truetype");
   font-weight: normal;
   font-style: italic;
   font-display: block;
 }
 @font-face {
   font-family: "KaTeX_SansSerif";
-  src: url(static.ba21ed5f8468b2b7.KaTeX_SansSerif-Regular.woff2) format("woff2"), url(static.740484788f643b19.KaTeX_SansSerif-Regular.woff) format("woff"), url(static.d4d7ba480428fe6e.KaTeX_SansSerif-Regular.ttf) format("truetype");
+  src: url("/__a/KaTeX_SansSerif-Regular.woff2") format("woff2"), url("/__a/KaTeX_SansSerif-Regular.woff") format("woff"), url("/__a/KaTeX_SansSerif-Regular.ttf") format("truetype");
   font-weight: normal;
   font-style: normal;
   font-display: block;
 }
 @font-face {
   font-family: "KaTeX_Script";
-  src: url(static.03e9641d6f9e9223.KaTeX_Script-Regular.woff2) format("woff2"), url(static.0750571032beef1a.KaTeX_Script-Regular.woff) format("woff"), url(static.fe9cbbe1a0f37727.KaTeX_Script-Regular.ttf) format("truetype");
+  src: url("/__a/KaTeX_Script-Regular.woff2") format("woff2"), url("/__a/KaTeX_Script-Regular.woff") format("woff"), url("/__a/KaTeX_Script-Regular.ttf") format("truetype");
   font-weight: normal;
   font-style: normal;
   font-display: block;
 }
 @font-face {
   font-family: "KaTeX_Size1";
-  src: url(static.eae34984b3dc1874.KaTeX_Size1-Regular.woff2) format("woff2"), url(static.e1e279cbdd2feecd.KaTeX_Size1-Regular.woff) format("woff"), url(static.fabc004aab10cb40.KaTeX_Size1-Regular.ttf) format("truetype");
+  src: url("/__a/KaTeX_Size1-Regular.woff2") format("woff2"), url("/__a/KaTeX_Size1-Regular.woff") format("woff"), url("/__a/KaTeX_Size1-Regular.ttf") format("truetype");
   font-weight: normal;
   font-style: normal;
   font-display: block;
 }
 @font-face {
   font-family: "KaTeX_Size2";
-  src: url(static.5916a24fa3ab2b17.KaTeX_Size2-Regular.woff2) format("woff2"), url(static.577270225ea69a74.KaTeX_Size2-Regular.woff) format("woff"), url(static.d6b476ecd3949434.KaTeX_Size2-Regular.ttf) format("truetype");
+  src: url("/__a/KaTeX_Size2-Regular.woff2") format("woff2"), url("/__a/KaTeX_Size2-Regular.woff") format("woff"), url("/__a/KaTeX_Size2-Regular.ttf") format("truetype");
   font-weight: normal;
   font-style: normal;
   font-display: block;
 }
 @font-face {
   font-family: "KaTeX_Size3";
-  src: url(static.b4230e7e83f57db8.KaTeX_Size3-Regular.woff2) format("woff2"), url(static.9acaf01c6476f53a.KaTeX_Size3-Regular.woff) format("woff"), url(static.a144ef5840bbd063.KaTeX_Size3-Regular.ttf) format("truetype");
+  src: url("/__a/KaTeX_Size3-Regular.woff2") format("woff2"), url("/__a/KaTeX_Size3-Regular.woff") format("woff"), url("/__a/KaTeX_Size3-Regular.ttf") format("truetype");
   font-weight: normal;
   font-style: normal;
   font-display: block;
 }
 @font-face {
   font-family: "KaTeX_Size4";
-  src: url(static.10d95fd3a2a3c8c5.KaTeX_Size4-Regular.woff2) format("woff2"), url(static.7a996c9da2ec18e6.KaTeX_Size4-Regular.woff) format("woff"), url(static.fbccdabe0ae624b8.KaTeX_Size4-Regular.ttf) format("truetype");
+  src: url("/__a/KaTeX_Size4-Regular.woff2") format("woff2"), url("/__a/KaTeX_Size4-Regular.woff") format("woff"), url("/__a/KaTeX_Size4-Regular.ttf") format("truetype");
   font-weight: normal;
   font-style: normal;
   font-display: block;
 }
 @font-face {
   font-family: "KaTeX_Typewriter";
-  src: url(static.a8709e36220dee77.KaTeX_Typewriter-Regular.woff2) format("woff2"), url(static.6258592bdc9387b6.KaTeX_Typewriter-Regular.woff) format("woff"), url(static.d97aaf4a1ebf38b0.KaTeX_Typewriter-Regular.ttf) format("truetype");
+  src: url("/__a/KaTeX_Typewriter-Regular.woff2") format("woff2"), url("/__a/KaTeX_Typewriter-Regular.woff") format("woff"), url("/__a/KaTeX_Typewriter-Regular.ttf") format("truetype");
   font-weight: normal;
   font-style: normal;
   font-display: block;

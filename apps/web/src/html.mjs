@@ -1,39 +1,18 @@
 import { load } from "cheerio";
-import { jsonEmbed, readMirrorPage } from "./data.mjs";
-import { escapeHtml } from "./templates.mjs";
+import { jsonEmbed, mirrorPageKey, readMirrorPage } from "./data.mjs";
+import { patchMirrorPage } from "./mirror-view.mjs";
 
 function isRemoteAsset(value = "") {
   return /^(?:https?:)?\/\//i.test(value);
 }
 
-function shellPathFor(pathname) {
-  if (pathname === "/") return "@shell/home";
-  if (pathname === "/class" || pathname.startsWith("/class/")) {
-    return "@shell/class";
-  }
-  if (pathname === "/help-center" || pathname.startsWith("/help-center/")) {
-    return "@shell/help";
-  }
-  if (pathname === "/ti") return "@shell/problem-list";
-  if (pathname === "/problem/list") return "@shell/problem-list";
-  if (pathname.startsWith("/problem/")) return "@shell/problem-detail";
-  if (pathname === "/contest/list") return "@shell/contest-list";
-  if (pathname.startsWith("/contest/")) return "@shell/contest-detail";
-  if (pathname === "/discuss") return "@shell/discussion-list";
-  if (pathname.startsWith("/discuss/")) return "@shell/discussion-detail";
-  if (pathname === "/article") return "@shell/article-list";
-  if (pathname.startsWith("/article/")) return "@shell/article-detail";
-  if (pathname === "/training/list") return "@shell/training-list";
-  if (pathname.startsWith("/training/")) return "@shell/training-list";
-  if (pathname === "/record/list") return "@shell/record-list";
-  if (pathname.startsWith("/record/")) return "@shell/record-list";
-  if (pathname === "/ticket") return "@shell/ticket";
-  return "@shell/problem-list";
-}
-
-function setText($, selector, value) {
-  const node = $(selector).first();
-  if (node.length) node.text(value);
+export function escapeHtml(value = "") {
+  return String(value)
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;")
+    .replaceAll("'", "&#39;");
 }
 
 function cleanDocument($) {
@@ -141,7 +120,12 @@ function rewriteNavigation($, context) {
   $(".sidebar .nav-group li a, .sidebar ul li a").each((_, element) => {
     const link = $(element);
     const href = link.attr("href") ?? "";
-    if (navMap.some(([prefix]) => current === prefix || current.startsWith(`${prefix}/`)) && navMap.some(([prefix]) => href === prefix)) {
+    const active =
+      navMap.some(
+        ([prefix]) =>
+          current === prefix || current.startsWith(`${prefix}/`),
+      ) && navMap.some(([prefix]) => href === prefix);
+    if (active) {
       link.addClass("router-link-active router-link-exact-active");
       link.attr("aria-current", "page");
       link.parent().addClass("active");
@@ -185,14 +169,23 @@ function applySession($, context) {
     "src",
     context.user?.avatarUrl || "/assets/avatar.svg",
   );
-  $(".user-nav .avatar img").attr("alt", context.user ? context.user.displayName : "登录");
-  $(".top-bar .user-nav > a[href='/chat'], .top-bar .user-nav > a[href='/user/notification']").each(
-    (_, element) => {
-      const link = $(element);
-      if (!context.user) link.attr("href", `/login?next=${encodeURIComponent(context.pathname)}`);
-    },
+  $(".user-nav .avatar img").attr(
+    "alt",
+    context.user ? context.user.displayName : "登录",
   );
+  $(
+    ".top-bar .user-nav > a[href='/chat'], .top-bar .user-nav > a[href='/user/notification']",
+  ).each((_, element) => {
+    const link = $(element);
+    if (!context.user) {
+      link.attr(
+        "href",
+        `/login?next=${encodeURIComponent(context.pathname)}`,
+      );
+    }
+  });
 
+  $(".ol-user-chip, .ol-login-link, .ol-register-link").remove();
   if (context.user) {
     const userBadge = `<span class="ol-user-chip" title="${escapeHtml(
       context.user.displayName,
@@ -216,9 +209,6 @@ function applyBrand($, context) {
   $("meta[property^='og:']").remove();
   $("link[rel='icon'], link[rel='shortcut icon']").remove();
   $("head").append('<link rel="icon" href="/assets/favicon.svg">');
-  $("head").append(
-    '<link rel="preload" href="/assets/openluogu.css" as="style">',
-  );
   $(".logo-link img, img.header-logo, .navbar__logo img").each((_, element) => {
     $(element)
       .attr("src", "/assets/logo.svg")
@@ -234,9 +224,13 @@ function applyBrand($, context) {
     const link = $(element);
     const text = link.text().trim();
     if (text.includes("关于")) link.attr("href", "/help-center");
-    if (text.includes("用户协议")) link.attr("href", "/help-center/rules/community/");
+    if (text.includes("用户协议")) {
+      link.attr("href", "/help-center/community-rules");
+    }
     if (text.includes("联系")) link.attr("href", "/ticket");
-    if (text.includes("社区规则")) link.attr("href", "/help-center/rules/community/");
+    if (text.includes("社区规则")) {
+      link.attr("href", "/help-center/community-rules");
+    }
   });
 }
 
@@ -250,6 +244,7 @@ function addOpenLuoguAssets($, context) {
     pending: context.pending ?? false,
     version: "0.1.0",
   };
+  $("link[href='/assets/openluogu.css']").remove();
   $("head").append('<link rel="stylesheet" href="/assets/openluogu.css">');
   $("body").addClass("ol-desktop");
   $("body").append(
@@ -260,68 +255,53 @@ function addOpenLuoguAssets($, context) {
   $("body").append('<script src="/assets/openluogu.js" defer></script>');
 }
 
+function addErrorNotice($, error) {
+  if (!error || $("[data-openluogu-notice]").length) return;
+  const target = $(".columba-content-wrap").first();
+  if (target.length) {
+    target.prepend(
+      `<div class="l-card ol-data-notice" data-openluogu-notice role="alert">数据服务提示：${escapeHtml(
+        error,
+      )}</div>`,
+    );
+  }
+}
+
 export function renderDocument({
   html,
-  content,
+  pageKey = "@page/home",
+  data = {},
   context,
-  staticPage = false,
 }) {
   const $ = load(html, { decodeEntities: true });
   cleanDocument($);
   applyBrand($, context);
   rewriteNavigation($, context);
   applySession($, context);
-
-  if (!staticPage) {
-    const main = $("main").first();
-    if (main.length) {
-      const contentWrap = main.find(".columba-content-wrap").first();
-      if (contentWrap.length) {
-        contentWrap.empty().append(content);
-      } else {
-        main.empty().append(content);
-      }
-    } else {
-      $("body").prepend(`<main>${content}</main>`);
-    }
-  }
-
-  if (context.apiError) {
-    $("main").first().prepend(
-      `<div class="ol-banner danger ol-global-banner">${escapeHtml(
-        context.apiError,
-      )}</div>`,
-    );
-  }
-
+  patchMirrorPage($, { pageKey, data, context });
+  addErrorNotice($, data.error ?? context.apiError);
   addOpenLuoguAssets($, context);
   return $.html();
 }
 
-export function renderCustomPage({ pathname, content, context, title, pending }) {
-  const html = readMirrorPage(shellPathFor(pathname));
+export function renderMirrorPage({
+  pathname,
+  pageKey = mirrorPageKey(pathname),
+  data = {},
+  context,
+  title,
+  pending = false,
+}) {
+  const html = readMirrorPage(pageKey);
   return renderDocument({
     html,
-    content,
+    pageKey,
+    data,
     context: {
       ...context,
       pathname,
       title,
       pending,
     },
-    staticPage: false,
-  });
-}
-
-export function renderMirrorPage({ pathname, search, context, title }) {
-  const html = readMirrorPage(pathname, search);
-  return renderDocument({
-    html,
-    context: {
-      ...context,
-      pathname,
-      title,
-    },
-    staticPage: true,
   });
 }

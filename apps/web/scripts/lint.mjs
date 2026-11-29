@@ -3,12 +3,12 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const appRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const shellRoot = path.join(appRoot, "mirror", "site", "shells");
+const pageRoot = path.join(appRoot, "mirror", "site", "pages");
 const errors = [];
 
-for (const filename of fs.readdirSync(shellRoot)) {
-  const relative = path.join("mirror/site/shells", filename);
-  const html = fs.readFileSync(path.join(shellRoot, filename), "utf8");
+for (const filename of fs.readdirSync(pageRoot)) {
+  const relative = path.join("mirror/site/pages", filename);
+  const html = fs.readFileSync(path.join(pageRoot, filename), "utf8");
   const checks = [
     [/<script\b/i, "captured or inline script"],
     [/\b(?:www|class|ti|help)\.luogu\.com\.cn/i, "legacy upstream domain"],
@@ -50,7 +50,7 @@ if (errors.length) {
 
 console.log(
   JSON.stringify({
-    shells: fs.readdirSync(shellRoot).length,
+    pages: fs.readdirSync(pageRoot).length,
     desktopOnly: true,
   }),
 );

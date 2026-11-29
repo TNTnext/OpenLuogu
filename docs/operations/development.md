@@ -59,7 +59,7 @@ API 启动时自动执行 migration 和 seed。
 pnpm dev
 ```
 
-Web 使用 `node --watch`。镜像壳和 public 资源改动会直接影响下一次页面请求；
+Web 使用 `node --watch`。镜像页面和 public 资源改动会直接影响下一次页面请求；
 Rust 进程需要按 Cargo watch 或手动重启。
 
 ## 4. 前端开发
@@ -68,23 +68,24 @@ Rust 进程需要按 Cargo watch 或手动重启。
 
 | 文件 | 改动范围 |
 |---|---|
-| `apps/web/src/templates.mjs` | 业务页面主体 |
-| `apps/web/src/html.mjs` | 镜像壳清理、导航、品牌和会话 |
+| `apps/web/mirror/site/pages/*.html` | 用户提供的 21 个完整镜像页面 |
+| `apps/web/src/mirror-view.mjs` | 在各页面已有 DOM 中替换真实字段和列表行 |
+| `apps/web/src/html.mjs` | 镜像清理、导航、品牌和会话 |
 | `apps/web/src/routes.mjs` | canonical path 与旧链接别名 |
 | `apps/web/src/data.mjs` | API 代理和会话上下文 |
 | `apps/web/src/markdown.mjs` | Markdown/LaTeX |
-| `apps/web/public/openluogu.css` | 桌面增强样式 |
+| `apps/web/public/openluogu.css` | 交互补丁样式 |
 | `apps/web/public/openluogu.js` | 渐进增强交互 |
-| `apps/web/mirror/site/shells/*.html` | 14 个桌面壳 |
+| `apps/web/mirror/manifest.json` | 页面键与资源索引 |
 
 ### 页面改动流程
 
-1. 选择最接近的现有壳。
-2. 在 `templates.mjs` 生成主体 HTML。
-3. 在 `html.mjs` 更新壳映射。
-4. 在 `openluogu.css` 用 `body.ol-desktop` 限定新增样式。
-5. 在 `openluogu.js` 添加渐进增强。
-6. 添加 Node 单测与桌面 E2E。
+1. 确认所需页面是否已在 `mirror/site/pages` 中。
+2. 在 `mirror-view.mjs` 中定位该页面已有节点并替换数据。
+3. 只有交互补丁才写入 `openluogu.css` 和 `openluogu.js`。
+4. 更新 `server.mjs` 的 API 聚合和 `routes.mjs` 的路径映射。
+5. 添加 Node 单测与桌面 E2E。
+6. 重新生成真实预览图。
 
 不要重新引入 Next.js、React、Tailwind Dashboard 模板或独立移动布局。
 
@@ -98,7 +99,7 @@ unzip -q luogu-mirror-20261129.zip -d fixtures/reference-frontend
 pnpm --filter @openluogu/web import:mirror
 ```
 
-脚本会更新壳、资源和 provenance。执行后必须人工检查：
+脚本会更新 21 个页面、资源和 provenance。执行后必须人工检查：
 
 - 无远程脚本。
 - 无旧 CSRF、账号、Cookie 和用户内容。

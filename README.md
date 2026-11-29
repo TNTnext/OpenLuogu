@@ -23,10 +23,11 @@
   题库 · 在线评测 · 社区 · 比赛 · 训练 · 网校 · 帮助中心 · 开放 API · 管理后台
 </p>
 
-OpenLuogu 直接使用随项目提供的洛谷桌面镜像作为前端基线：保留原页面壳、
-CSS、字体、图片、表格密度和导航层级，Node.js 仅负责清理、SSR 数据注入和
-API 代理。后端使用 Rust，判题支持 C、C++、Rust、Go、Java、Python、PyPy
-和 Node.js。当前版本面向 Ubuntu 原生进程部署，容器化属于后续阶段。
+OpenLuogu 直接使用用户提供的洛谷桌面镜像作为前端基线。仓库中的
+`apps/web/mirror/site/pages/` 保存 21 个清理后的完整页面，保留原页面结构、
+CSS、字体、图片、表格密度和导航层级；Node.js 只做字段注入、会话适配和 API
+代理，不重画一套页面。后端使用 Rust，判题支持 C、C++、Rust、Go、Java、
+Python、PyPy 和 Node.js。当前版本面向 Ubuntu 原生进程部署，容器化属于后续阶段。
 
 > OpenLuogu 是独立开源项目，与任何现有在线评测平台不存在隶属、授权或官方合作关系。
 > MIT 覆盖项目自有代码与原创内容；导入的前端资源保留
@@ -48,7 +49,7 @@ API 代理。后端使用 Rust，判题支持 C、C++、Rust、Go、Java、Pytho
 
 | 模块 | 当前能力 | 状态 |
 |---|---|---|
-| 镜像前端 | 14 个桌面壳、本地资源、SSR 注入、桌面 E2E | 可用 |
+| 镜像前端 | 21 个完整桌面页面、108 个本地资源、DOM 字段注入、桌面 E2E | 可用 |
 | 身份 | 注册、登录、退出、Argon2id、HttpOnly 会话、CSRF | 可用 |
 | 题库 | 列表、筛选、题面、样例、标签、难度、Markdown/LaTeX | 可用 |
 | 评测 | 提交、队列、租约恢复、逐测试点结果、幂等 | 可用 |
@@ -65,8 +66,8 @@ API 代理。后端使用 Rust，判题支持 C、C++、Rust、Go、Java、Pytho
 
 ## 功能亮点
 
-- **沿用给定前端**：不重写 React/Vue/Next.js，直接加载并清理用户提供的桌面壳。
-- **桌面像素级基线**：保留镜像布局、字体、密度与组件视觉，后台也使用同一语言。
+- **沿用给定前端**：不重写 React/Vue/Next.js，页面主体直接来自用户提供的镜像页面。
+- **桌面像素级基线**：保留镜像布局、字体、密度、组件视觉和管理后台 `.admin-card`。
 - **真实后端**：Rust API、PostgreSQL migration、HttpOnly 会话和结构化错误。
 - **多语言评测**：编译一次、逐测试点运行，任务租约可在 worker 崩溃后恢复。
 - **资源与安全限制**：bubblewrap、禁网、只读系统、临时目录、输出上限和幂等回写。
@@ -77,7 +78,7 @@ API 代理。后端使用 Rust，判题支持 C、C++、Rust、Go、Java、Pytho
 
 ```mermaid
 flowchart LR
-  U[桌面浏览器] --> W[Node.js 22<br/>镜像壳 + SSR 适配]
+  U[桌面浏览器] --> W[Node.js 22<br/>镜像页面 + DOM 字段注入]
   W -->|/api/v1| A[Rust Axum API]
   A --> P[(PostgreSQL 16+)]
   J[Rust Judge Worker] -->|任务租约| P
@@ -157,7 +158,7 @@ API 首次启动会执行 migration、创建原创示例内容和本地管理员
 | 命令 | 用途 |
 |---|---|
 | `pnpm dev` | 启动 Node.js 镜像前端 |
-| `pnpm build` | 检查前端资源、壳层和入口 |
+| `pnpm build` | 检查镜像页面、资源和入口 |
 | `pnpm lint` | 检查远程脚本、遗留链接和 JS 语法 |
 | `pnpm typecheck` | 检查 ES Module 语法与镜像资源 |
 | `pnpm test` | Node 单元测试 |
@@ -219,10 +220,10 @@ curl -b cookies.txt \
 ```text
 .
 ├─ apps/web/
-│  ├─ mirror/                 用户提供的桌面壳与本地资源
+│  ├─ mirror/                 21 个完整镜像页面、本地资源与来源清单
 │  ├─ public/                 OpenLuogu 增强样式与脚本
 │  ├─ scripts/                导入、检查、构建、截图
-│  ├─ src/                    Node SSR、路由、模板和 API 代理
+│  ├─ src/                    Node SSR、路由、字段注入和 API 代理
 │  └─ tests/                  单元测试与桌面 E2E
 ├─ crates/api/                Rust Axum API
 ├─ crates/domain/             领域类型与语言矩阵

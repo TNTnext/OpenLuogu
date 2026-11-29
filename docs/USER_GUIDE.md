@@ -9,7 +9,7 @@ OpenLuogu v0.1 由四个服务组成：
 
 | 服务 | 默认地址 | 说明 |
 |---|---|---|
-| Web | `127.0.0.1:3000` | Node.js 镜像壳、SSR 和 API 代理 |
+| Web | `127.0.0.1:3000` | Node.js 镜像页面、DOM 字段注入和 API 代理 |
 | API | `127.0.0.1:8080` | Rust Axum 业务接口 |
 | Judge | 无监听端口 | Rust worker，轮询 PostgreSQL |
 | PostgreSQL | `127.0.0.1:5432` | 主数据、会话和判题队列 |
@@ -178,7 +178,7 @@ pnpm build
 cargo build --release -p openluogu-api -p openluogu-judge
 ```
 
-`pnpm build` 不生成 Next.js 产物，它验证镜像壳、本地资源、SSR 入口和脚本。
+`pnpm build` 不生成 Next.js 产物，它验证 21 个镜像页面、本地资源、SSR 入口和脚本。
 
 ## 7. systemd
 

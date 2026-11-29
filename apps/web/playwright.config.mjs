@@ -1,5 +1,7 @@
 import { defineConfig, devices } from "@playwright/test";
 
+const browserChannel = process.env.PLAYWRIGHT_BROWSER_CHANNEL?.trim();
+
 export default defineConfig({
   testDir: "tests/e2e",
   fullyParallel: true,
@@ -10,6 +12,7 @@ export default defineConfig({
     trace: "on-first-retry",
     viewport: { width: 1440, height: 900 },
     deviceScaleFactor: 1,
+    ...(browserChannel ? { channel: browserChannel } : {}),
   },
   webServer: {
     command: "node src/server.mjs",

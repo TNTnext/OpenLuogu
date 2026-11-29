@@ -6,15 +6,23 @@ import { chromium } from "@playwright/test";
 const appRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const repoRoot = path.resolve(appRoot, "../..");
 const output = path.join(repoRoot, "docs", "assets");
+const envFile = path.join(repoRoot, ".env");
+if (fs.existsSync(envFile)) process.loadEnvFile(envFile);
 const baseURL =
   process.env.PLAYWRIGHT_BASE_URL?.replace(/\/+$/, "") ??
   "http://127.0.0.1:3000";
-const adminAccount = process.env.OPENLUOGU_ADMIN_USERNAME;
-const adminPassword = process.env.OPENLUOGU_ADMIN_PASSWORD;
+const adminAccount =
+  process.env.OPENLUOGU_ADMIN_USERNAME ?? process.env.ADMIN_USERNAME;
+const adminPassword =
+  process.env.OPENLUOGU_ADMIN_PASSWORD ?? process.env.ADMIN_PASSWORD;
+const browserChannel = process.env.PLAYWRIGHT_BROWSER_CHANNEL?.trim();
 
 fs.mkdirSync(output, { recursive: true });
 
-const browser = await chromium.launch({ headless: true });
+const browser = await chromium.launch({
+  headless: true,
+  ...(browserChannel ? { channel: browserChannel } : {}),
+});
 const context = await browser.newContext({
   baseURL,
   viewport: { width: 1440, height: 900 },

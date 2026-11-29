@@ -285,10 +285,16 @@ async fn get_problem(
 ) -> ApiResult<Json<Value>> {
     let row = sqlx::query(
         r#"
-        SELECT id, slug, title, difficulty, tags, statement_md, input_md, output_md,
-               hint_md, time_limit_ms, memory_limit_mb
-        FROM problems
-        WHERE slug = $1 AND status = 'published' AND visibility = 'public'
+        SELECT p.id, p.slug, p.title, p.difficulty, p.tags, p.statement_md,
+               p.input_md, p.output_md, p.hint_md, p.time_limit_ms,
+               p.memory_limit_mb,
+               (SELECT COUNT(*) FROM submissions s WHERE s.problem_id = p.id)
+                   AS submission_count,
+               (SELECT COUNT(*) FROM submissions s
+                WHERE s.problem_id = p.id AND s.status = 'accepted')
+                   AS accepted_count
+        FROM problems p
+        WHERE p.slug = $1 AND p.status = 'published' AND p.visibility = 'public'
         "#,
     )
     .bind(&slug)
@@ -342,6 +348,8 @@ async fn get_problem(
         "hintMd": row.try_get::<String, _>("hint_md")?,
         "timeLimitMs": row.try_get::<i32, _>("time_limit_ms")?,
         "memoryLimitMb": row.try_get::<i32, _>("memory_limit_mb")?,
+        "submissionCount": row.try_get::<i64, _>("submission_count")?,
+        "acceptedCount": row.try_get::<i64, _>("accepted_count")?,
         "samples": samples,
         "accepted": accepted,
         "attempted": attempted

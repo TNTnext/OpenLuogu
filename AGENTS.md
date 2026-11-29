@@ -7,11 +7,11 @@
 ## 1. 已确定的产品与技术决策
 
 1. **直接使用用户提供的洛谷桌面镜像作为前端基线。** 不重写为 React、Vue、
-   Next.js 或新的组件框架。保留镜像页面壳、CSS、字体、图片、表格密度和导航层级，
+   Next.js 或新的组件框架。保留完整镜像页面、CSS、字体、图片、表格密度和导航层级，
    通过 Node.js 适配层注入真实的 Rust API 数据。
 2. **只做桌面端。** 目标视口为 `1440×900`，最小内容宽度为 `1240px`。
    不维护手机布局、移动菜单、移动端测试或移动端截图。
-3. **管理后台沿用同一套镜像视觉语言。** 必须复用同一页面壳、按钮、表格、卡片、
+3. **管理后台沿用同一套镜像视觉语言。** 必须复用 `admin.html` 的按钮、表格、卡片、
    颜色和间距，不得另造一套通用后台模板。
 4. **前端运行时使用 Node.js 22 原生 HTTP/SSR 适配器。**
    不使用 Next.js、React 或额外的前端构建框架。
@@ -45,7 +45,8 @@
 
 ### v0.1 已实现
 
-- 镜像桌面壳与本地静态资源。
+- 21 个用户提供的完整镜像页面、本地静态资源和来源哈希。
+- 页面主体来自 `mirror/site/pages`，通过 `patchMirrorPage` 替换字段和列表行。
 - 首页、题库、题目详情、比赛、讨论、文章、训练、网校、帮助中心、工单、
   提交记录、开放 API 页面和管理后台入口。
 - 注册、登录、退出、HttpOnly 会话、CSRF 校验和管理员权限校验。
@@ -85,10 +86,10 @@
 │  ├─ assets/
 │  └─ operations/
 ├─ apps/web/
-│  ├─ mirror/                  # 用户提供的桌面壳和本地资源
+│  ├─ mirror/                  # 用户提供的完整桌面页面和本地资源
 │  ├─ public/                  # OpenLuogu 自有增强样式与脚本
 │  ├─ scripts/                 # 导入、检查、构建、截图
-│  ├─ src/                     # Node SSR、路由、模板和 API 代理
+│  ├─ src/                     # Node SSR、路由、字段注入和 API 代理
 │  └─ tests/                   # Node 单测与 Playwright 桌面 E2E
 ├─ crates/
 │  ├─ api/                     # Rust Axum HTTP API
@@ -111,13 +112,16 @@
 
 ### 5.1 修改方式
 
-- 页面结构和默认样式优先在镜像 HTML/CSS 上做最小修改。
-- 动态内容通过 `renderDocument` 注入现有 `main` 容器，保留原页面壳。
+- 页面主体必须来自 `apps/web/mirror/site/pages/` 中已导入的完整镜像页面。
+- 动态内容通过 `patchMirrorPage` 在原有 DOM 中选择真实节点并替换文本、属性、
+  表单和列表行；不得清空 `main` 后绘制另一套页面。
 - OpenLuogu 自己的样式放入 `apps/web/public/openluogu.css`，以
   `body.ol-desktop` 限定作用域。
 - 交互放入 `apps/web/public/openluogu.js`，使用渐进增强。
-- 新路由优先映射到已有 14 个桌面壳之一，不允许为每个详情页复制整套页面。
-- 管理后台必须复用首页、题库和表格壳的组合，不得引入 Tailwind Dashboard 模板。
+- 新路由优先映射到已有 21 个完整镜像页面之一，不允许重新引入 `templates.mjs`
+  或为详情页另造主体布局。
+- 管理后台必须使用导入的 `admin.html` 镜像页面，复用其中的 `.admin-card`、
+  `.list-wrap.table.border` 和现有按钮，不得引入 Tailwind Dashboard 模板。
 
 ### 5.2 清理要求
 
@@ -146,7 +150,8 @@
 - Node.js 版本固定为 22 LTS，pnpm 版本固定为 `10.33.0`。
 - 使用 ES Modules 和原生 `node:http`；不在 v0.1 引入大型 SSR 框架。
 - 路由规范化集中在 `routes.mjs`，页面加载集中在 `server.mjs`。
-- 动态 HTML 必须经过 `templates.mjs` 和服务端 sanitizer；不得拼接未转义用户文本。
+- 动态 HTML 必须经过 `patchMirrorPage`、现有镜像节点和服务端 sanitizer；
+  不得拼接未转义用户文本，也不得恢复旧的 `templates.mjs` 主体渲染链。
 - Markdown 使用同一服务端渲染器，LaTeX 使用 KaTeX，禁止原始 HTML 透传。
 - CSP 默认只允许本站脚本、样式、图片和连接；不允许新增加密混淆脚本或远程 CDN。
 - 写入请求传递 `x-csrf-token`；提交和工单同时传递
@@ -236,7 +241,8 @@ git diff --check
 
 核心验证：
 
-- 11 个桌面路由返回 200，且不加载远程脚本。
+- 主桌面路由覆盖首页、题库、题面、比赛、社区、文章、训练、网校、帮助、
+  工单和开放 API，且不加载远程脚本。
 - 访客访问 `/admin` 返回 403。
 - 页面最小宽度和桌面 E2E 通过。
 - 登录、CSRF、提交、幂等和结果查询可运行。

@@ -34,6 +34,8 @@ pub struct ProblemDetail {
     pub hint_md: String,
     pub time_limit_ms: i32,
     pub memory_limit_mb: i32,
+    pub submission_count: i64,
+    pub accepted_count: i64,
     pub samples: Vec<SampleCase>,
     pub accepted: bool,
     pub attempted: bool,

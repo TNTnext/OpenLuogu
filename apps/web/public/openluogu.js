@@ -136,6 +136,11 @@
     };
     trigger.addEventListener("click", (event) => {
       event.stopPropagation();
+      const rect = trigger.getBoundingClientRect();
+      menu.style.top = `${Math.round(rect.bottom + 8)}px`;
+      menu.style.left = `${Math.round(
+        Math.min(rect.right - 178, window.innerWidth - 190),
+      )}px`;
       const open = menu.classList.toggle("show");
       trigger.setAttribute("aria-expanded", String(open));
     });
@@ -311,6 +316,54 @@ if __name__ == "__main__":
     });
   }
 
+  function bindProblemTabs() {
+    const tabs = [...document.querySelectorAll("[data-problem-tab]")];
+    if (!tabs.length) return;
+    const panels = new Map(
+      [...document.querySelectorAll("[data-problem-panel]")].map((panel) => [
+        panel.dataset.problemPanel,
+        panel,
+      ]),
+    );
+    if (!panels.size) return;
+
+    const activate = (name, focus = true) => {
+      const selected = panels.has(name) ? name : "description";
+      for (const tab of tabs) {
+        const active = tab.dataset.problemTab === selected;
+        tab.classList.toggle("selected", active);
+        tab.setAttribute("aria-selected", String(active));
+        tab.setAttribute("tabindex", active ? "0" : "-1");
+        if (active && focus) tab.focus();
+      }
+      for (const [panelName, panel] of panels) {
+        panel.hidden = panelName !== selected;
+      }
+      const hash = selected === "submit" ? "#submit" : "";
+      if (window.location.hash !== hash) {
+        window.history.replaceState(
+          null,
+          "",
+          `${window.location.pathname}${window.location.search}${hash}`,
+        );
+      }
+    };
+
+    for (const tab of tabs) {
+      tab.addEventListener("click", () => activate(tab.dataset.problemTab));
+      tab.addEventListener("keydown", (event) => {
+        if (event.key !== "Enter" && event.key !== " ") return;
+        event.preventDefault();
+        activate(tab.dataset.problemTab);
+      });
+    }
+
+    activate(
+      window.location.hash === "#submit" ? "submit" : "description",
+      false,
+    );
+  }
+
   function bindRecordPolling() {
     if (!bootstrap.pending || !bootstrap.recordId) return;
     let stopped = false;
@@ -414,6 +467,7 @@ if __name__ == "__main__":
   bindLogout();
   bindAuth();
   bindEditor();
+  bindProblemTabs();
   bindRecordPolling();
   bindTicketForm();
   bindMiscellaneous();

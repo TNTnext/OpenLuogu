@@ -35,9 +35,9 @@ if (manifest.desktopOnly !== true) {
   errors.push("mirror/manifest.json must declare desktopOnly=true");
 }
 for (const [key, relative] of Object.entries(manifest.pages ?? {})) {
-  if (!key.startsWith("@shell/")) errors.push(`unexpected shell key: ${key}`);
+  if (!key.startsWith("@page/")) errors.push(`unexpected page key: ${key}`);
   if (!fs.existsSync(path.join(appRoot, "mirror", String(relative)))) {
-    errors.push(`missing shell file for ${key}: ${relative}`);
+    errors.push(`missing page file for ${key}: ${relative}`);
   }
 }
 for (const [remote, relative] of Object.entries(manifest.assets ?? {})) {
@@ -55,7 +55,7 @@ if (errors.length) {
 console.log(
   JSON.stringify({
     checkedFiles: sourceFiles.length,
-    shells: Object.keys(manifest.pages ?? {}).length,
+    pages: Object.keys(manifest.pages ?? {}).length,
     assets: Object.keys(manifest.assets ?? {}).length,
   }),
 );

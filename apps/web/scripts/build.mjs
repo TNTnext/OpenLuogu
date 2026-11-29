@@ -40,7 +40,7 @@ const report = {
   version: "0.1.0",
   builtAt: new Date().toISOString(),
   desktopOnly: true,
-  shells: Object.keys(manifest.pages ?? {}).length,
+  pages: Object.keys(manifest.pages ?? {}).length,
   assets: Object.keys(manifest.assets ?? {}).length,
   entry: "src/server.mjs",
 };
