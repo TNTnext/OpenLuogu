@@ -1,18 +1,12 @@
-import {
-  AppShell,
-  DifficultyBadge,
-  EmptyState,
-  Panel,
-  StatBlock,
-} from "@openluogu/ui";
+import { AppShell } from "@openluogu/ui";
 import Link from "next/link";
 import { formatShortDate, getCurrentUser, safeApiRequest } from "@/lib/api";
 import type {
   Article,
   Contest,
   Discussion,
-  ProblemSummary,
   ListResponse,
+  ProblemSummary,
 } from "@/lib/types";
 
 export default async function HomePage() {
@@ -30,180 +24,256 @@ export default async function HomePage() {
   const contestItems = contests.data?.items ?? [];
   const discussionItems = discussions.data?.items ?? [];
   const articleItems = articles.data?.items ?? [];
+  const chartValues = [
+    problemItems.length,
+    contestItems.length,
+    discussionItems.length,
+    articleItems.length,
+    problemItems.length + discussionItems.length,
+  ];
+  const chartMax = Math.max(...chartValues, 1);
 
   return (
     <AppShell active="home" user={user}>
-      <div className="ol-layout">
+      <div className="lg-index-content home-page">
         {error ? (
           <div className="ol-notice ol-notice-error" role="status">
-            API 尚未连接：{error}。请先启动 Rust API 与 PostgreSQL，页面不会用假数据冒充真实内容。
+            数据服务暂未连接：{error}。启动 Rust API 与 PostgreSQL 后会自动恢复真实内容。
           </div>
         ) : null}
 
-        <section className="ol-hero ol-home-hero">
-          <div className="ol-hero-content">
-            <div>
-              <p className="ol-section-eyebrow">OPENLUOGU / SELF-HOSTED OJ</p>
-              <h2>让每一道题，成为下一次进步的起点。</h2>
+        <div className="home-hero-row">
+          <section className="lg-article home-banner-card">
+            <div className="home-banner-copy">
+              <span className="home-kicker">OPENLUOGU · 自托管算法学习社区</span>
+              <h1>在代码与思考之间，找到每一次进步。</h1>
               <p>
-                在线评测、算法社区、比赛训练、课程与帮助中心，运行在你自己的服务器上。
+                题库、评测、比赛、讨论、训练与网校，从一个清爽而熟悉的工作台开始。
               </p>
-              <Link className="ol-button ol-button-secondary" href="/problem/list">
-                开始做题
-              </Link>
-            </div>
-            <div className="ol-hero-aside">
-              <strong>今日学习面板</strong>
-              <span className="ol-muted ol-small">真实数据来自本地 OpenLuogu API</span>
-              <div className="ol-hero-stats">
-                <div>
-                  <span>公开题目</span>
-                  <b>{problemItems.length}</b>
-                </div>
-                <div>
-                  <span>比赛</span>
-                  <b>{contestItems.length}</b>
-                </div>
-                <div>
-                  <span>讨论</span>
-                  <b>{discussionItems.length}</b>
-                </div>
-                <div>
-                  <span>文章</span>
-                  <b>{articleItems.length}</b>
-                </div>
+              <div className="home-banner-actions">
+                <Link className="ol-button ol-button-primary" href="/problem/list">
+                  开始做题
+                </Link>
+                <Link className="ol-button ol-button-quiet" href="/contest/list">
+                  查看比赛
+                </Link>
               </div>
             </div>
-          </div>
-        </section>
+            <div className="home-code-window" aria-hidden="true">
+              <div className="window-dots">
+                <i />
+                <i />
+                <i />
+              </div>
+              <pre>
+                <code>
+                  <span className="code-keyword">while</span> (learning) {"{"}
+                  {"\n"}  think();{"\n"}  code();{"\n"}  improve();
+                  {"\n"}
+                  {"}"}
+                </code>
+              </pre>
+            </div>
+          </section>
 
-        <div className="ol-grid ol-grid-main-aside" style={{ marginTop: 20 }}>
-          <div>
-            <Panel
-              title="推荐题目"
-              extra={<Link href="/problem/list">查看全部 →</Link>}
-            >
+          <aside className="lg-article home-user-card">
+            <div className="home-avatar">
+              {(user?.displayName || user?.handle || "O").slice(0, 1).toUpperCase()}
+            </div>
+            <h2>{user?.displayName || user?.handle || "欢迎来到 OpenLuogu"}</h2>
+            <p className="user-meta">
+              {user ? "今天也写一道题吧" : "登录后同步评测与学习进度"}
+            </p>
+            <div className="fortune">
+              <span className="fortune-level">§ 宜 · 精进 §</span>
+              <strong>保持好奇，先读题再编码</strong>
+              <p>今日建议：完成一道基础题，再尝试一道需要推论的题目。</p>
+            </div>
+            {user ? (
+              <Link className="home-profile-link" href="/record/list">
+                查看我的评测记录 →
+              </Link>
+            ) : (
+              <Link className="ol-button ol-button-primary" href="/login">
+                登录 / 注册
+              </Link>
+            )}
+          </aside>
+        </div>
+
+        <div className="home-tool-row">
+          <section className="lg-article home-jump-card">
+            <h2>问题跳转</h2>
+            <form action="/problem/list" className="jump-form">
+              <input
+                aria-label="输入题号搜索题目"
+                name="q"
+                placeholder="例：A1000，可跳至 A+B"
+              />
+              <div className="jump-actions">
+                <button className="l-button danger" type="submit">
+                  跳转
+                </button>
+                <Link className="l-button solid" href="/problem/list">
+                  随机跳题
+                </Link>
+              </div>
+              <span className="muted-tip">支持题号与题目名称关键词</span>
+            </form>
+          </section>
+
+          <section className="lg-article home-stat-card">
+            <div className="home-stat-summary">
+              <span>站点概览</span>
+              <strong>{problemItems.length + contestItems.length + discussionItems.length}</strong>
+              <small>项公开内容</small>
+            </div>
+            <div className="mini-chart" aria-label="各类内容数量概览">
+              {chartValues.map((value, index) => (
+                <span
+                  key={index}
+                  style={{ height: `${Math.max(8, (value / chartMax) * 100)}%` }}
+                  title={`${value} 项`}
+                />
+              ))}
+            </div>
+          </section>
+        </div>
+
+        <div className="home-body-layout">
+          <aside className="home-side-column">
+            <section className="lg-article">
+              <h2>推荐题目</h2>
               {problemItems.length ? (
-                <div className="ol-table-wrap">
-                  <table className="ol-table ol-problem-list">
-                    <thead>
-                      <tr>
-                        <th>题号</th>
-                        <th>题目名称</th>
-                        <th>难度</th>
-                        <th>标签</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {problemItems.map((problem) => (
-                        <tr key={problem.id}>
-                          <td>{problem.slug}</td>
-                          <td className="ol-problem-title-cell">
-                            <a href={`/problem/${encodeURIComponent(problem.slug)}`}>
-                              {problem.title}
-                            </a>
-                          </td>
-                          <td>
-                            <DifficultyBadge value={problem.difficulty} />
-                          </td>
-                          <td>
-                            <div className="ol-tags">
-                              {problem.tags.slice(0, 3).map((tag) => (
-                                <span className="ol-tag" key={tag}>
-                                  {tag}
-                                </span>
-                              ))}
-                            </div>
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
+                <ol className="home-problem-rank">
+                  {problemItems.slice(0, 6).map((problem) => (
+                    <li key={problem.id}>
+                      <span className={`rank-dot difficulty-${problem.difficulty}`} />
+                      <Link href={`/problem/${encodeURIComponent(problem.slug)}`}>
+                        <b>{problem.slug}</b>
+                        {problem.title}
+                      </Link>
+                    </li>
+                  ))}
+                </ol>
               ) : (
-                <EmptyState title="题库为空" description="管理员发布题目后会在这里显示。" />
+                <p className="home-empty-copy">题库发布后会在这里推荐题目。</p>
               )}
-            </Panel>
+              <Link className="card-more" href="/problem/list">
+                查看完整题库 →
+              </Link>
+            </section>
 
-            <div className="ol-grid ol-grid-2">
-              <Panel title="社区动态" extra={<a href="/discuss">进入讨论区 →</a>}>
-                {discussionItems.length ? (
-                  <ul className="ol-list">
-                    {discussionItems.slice(0, 6).map((discussion) => (
-                      <li key={discussion.id}>
-                        <a className="ol-list-title" href={`/discuss/${discussion.id}`}>
-                          {discussion.pinned ? "置顶 · " : ""}
-                          {discussion.title}
-                        </a>
-                        <span className="ol-list-meta">
-                          {discussion.replyCount} 回复
-                        </span>
-                      </li>
-                    ))}
-                  </ul>
-                ) : (
-                  <EmptyState title="还没有讨论" description="发起第一个话题，邀请同学一起交流。" />
-                )}
-              </Panel>
-              <Panel title="精选文章" extra={<a href="/article">文章广场 →</a>}>
-                {articleItems.length ? (
-                  articleItems.slice(0, 3).map((article) => (
-                    <article className="ol-home-article" key={article.id}>
-                      <div className="ol-article-cover" aria-hidden="true">
-                        文
-                      </div>
-                      <div>
+            <section className="lg-article">
+              <h2>快捷入口</h2>
+              <div className="home-quick-links">
+                <Link href="/training/list">训练题单</Link>
+                <Link href="/class">OpenLuogu 网校</Link>
+                <Link href="/help">帮助中心</Link>
+                <Link href="/ticket">提交工单</Link>
+              </div>
+            </section>
+          </aside>
+
+          <section className="home-main-column">
+            <div className="lg-article">
+              <div className="home-section-title">
+                <h2>近期比赛</h2>
+                <Link href="/contest/list">全部比赛 →</Link>
+              </div>
+              {contestItems.length ? (
+                <div className="home-contest-stack">
+                  {contestItems.slice(0, 3).map((contest, index) => (
+                    <article
+                      className={`home-contest ${
+                        contest.status === "running"
+                          ? "success"
+                          : contest.status === "upcoming"
+                            ? "warning"
+                            : ""
+                      }`}
+                      key={contest.id}
+                    >
+                      <header>
                         <h3>
-                          <a href={`/article/${encodeURIComponent(article.slug)}`}>
-                            {article.title}
-                          </a>
+                          <Link href={`/contest/${encodeURIComponent(contest.slug)}`}>
+                            {contest.title}
+                          </Link>
                         </h3>
-                        <p>{article.summary}</p>
+                      </header>
+                      <div className="contest-info">
+                        <div className="contest-state">
+                          <b>{contest.kind.toUpperCase()}</b>
+                          <span>{index === 0 ? "最近赛程" : "公开赛事"}</span>
+                        </div>
+                        <span>{contest.participantCount} 人已关注</span>
+                        <span className="dates">{formatShortDate(contest.startsAt)}</span>
                       </div>
                     </article>
-                  ))
-                ) : (
-                  <EmptyState title="暂无文章" description="有内容发布后会出现在这里。" />
-                )}
-              </Panel>
-            </div>
-          </div>
-
-          <aside>
-            <Panel title="比赛日程" extra={<a href="/contest/list">赛程 →</a>}>
-              {contestItems.length ? (
-                contestItems.slice(0, 4).map((contest) => (
-                  <div className="ol-contest-card" key={contest.id}>
-                    <h3>
-                      <a href={`/contest/${encodeURIComponent(contest.slug)}`}>
-                        {contest.title}
-                      </a>
-                    </h3>
-                    <div className="ol-row ol-small ol-muted">
-                      <span>{contest.kind.toUpperCase()}</span>
-                      <span>{formatShortDate(contest.startsAt)}</span>
-                    </div>
-                  </div>
-                ))
+                  ))}
+                </div>
               ) : (
-                <EmptyState title="暂无比赛" description="管理员创建赛程后会显示在这里。" />
+                <p className="home-empty-copy">赛事发布后会显示在这里。</p>
               )}
-            </Panel>
-            <Panel title="我的学习">
-              <div className="ol-stat-grid" style={{ gridTemplateColumns: "1fr 1fr" }}>
-                <StatBlock label="已完成" value="—" note="接入会话后统计" />
-                <StatBlock label="训练进度" value="—" note="接入题单后统计" />
+            </div>
+
+            <div className="lg-article">
+              <div className="home-section-title">
+                <h2>社区动态</h2>
+                <Link href="/discuss">进入讨论区 →</Link>
               </div>
-            </Panel>
-            <Panel title="快捷入口">
-              <div className="ol-grid" style={{ gap: 10 }}>
-                <a href="/class">OpenLuogu 网校</a>
-                <a href="/training/list">算法训练题单</a>
-                <a href="/help">帮助中心</a>
-                <a href="/ticket">提交工单</a>
+              {discussionItems.length ? (
+                <ul className="discussion-feed">
+                  {discussionItems.slice(0, 6).map((discussion) => (
+                    <li key={discussion.id}>
+                      <span className="feed-avatar" aria-hidden="true">
+                        {(discussion.category || "讨").slice(0, 1)}
+                      </span>
+                      <div>
+                        <Link href={`/discuss/${discussion.id}`}>
+                          {discussion.pinned ? "[置顶] " : ""}
+                          {discussion.title}
+                        </Link>
+                        <div className="meta">
+                          {discussion.category} · {discussion.viewCount} 次浏览
+                        </div>
+                      </div>
+                      <span className="reply-count">{discussion.replyCount} 回复</span>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="home-empty-copy">发起第一个话题，和同学一起交流。</p>
+              )}
+            </div>
+
+            <div className="lg-article">
+              <div className="home-section-title">
+                <h2>精选文章</h2>
+                <Link href="/article">文章广场 →</Link>
               </div>
-            </Panel>
-          </aside>
+              {articleItems.length ? (
+                <div className="home-article-grid">
+                  {articleItems.slice(0, 3).map((article) => (
+                    <article key={article.id}>
+                      <span>{article.category}</span>
+                      <h3>
+                        <Link href={`/article/${encodeURIComponent(article.slug)}`}>
+                          {article.title}
+                        </Link>
+                      </h3>
+                      <p>{article.summary}</p>
+                      <small>
+                        {article.reactionCount} 赞 · {formatShortDate(article.publishedAt)}
+                      </small>
+                    </article>
+                  ))}
+                </div>
+              ) : (
+                <p className="home-empty-copy">文章发布后会出现在这里。</p>
+              )}
+            </div>
+          </section>
         </div>
       </div>
     </AppShell>

@@ -8,7 +8,7 @@ OpenLuogu 的业务 API 使用 Rust、Axum 和 PostgreSQL。公开入口前缀�
 http://127.0.0.1:8080/api/v1/openapi.json
 ```
 
-当前 OpenAPI 文档提供基础路径清单，后续将从 Rust 类型生成完整规范。
+当前 `/api/v1/openapi.json` 提供可浏览的基础路径清单；完整的请求体、响应体、错误码和客户端生成将在 1.0 阶段迁移到 Rust 类型驱动的 OpenAPI。
 
 ## Endpoints
 
@@ -27,11 +27,17 @@ http://127.0.0.1:8080/api/v1/openapi.json
 | `GET` | `/api/v1/submissions` | 会话 | 当前用户提交列表 |
 | `GET` | `/api/v1/submissions/{id}` | 会话 | 提交和测试点结果 |
 | `GET` | `/api/v1/contests` | 否 | 比赛列表 |
+| `GET` | `/api/v1/contests/{slug}` | 否 | 比赛详情 |
 | `GET` | `/api/v1/discussions` | 否 | 讨论列表 |
+| `GET` | `/api/v1/discussions/{id}` | 否 | 讨论详情 |
 | `GET` | `/api/v1/articles` | 否 | 文章列表 |
+| `GET` | `/api/v1/articles/{slug}` | 否 | 文章详情 |
 | `GET` | `/api/v1/trainings` | 否 | 训练列表 |
+| `GET` | `/api/v1/trainings/{slug}` | 否 | 训练详情 |
 | `GET` | `/api/v1/courses` | 否 | 课程列表 |
+| `GET` | `/api/v1/courses/{slug}` | 否 | 课程详情 |
 | `GET` | `/api/v1/help/articles` | 否 | 帮助文章 |
+| `GET` | `/api/v1/help/articles/{slug}` | 否 | 帮助文章详情 |
 | `POST` | `/api/v1/tickets` | 会话 + CSRF | 创建工单 |
 | `GET` | `/api/v1/admin/stats` | 管理员 | 管理统计 |
 | `GET` | `/api/v1/admin/users` | 管理员 | 用户列表 |

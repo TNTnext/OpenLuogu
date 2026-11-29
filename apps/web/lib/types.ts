@@ -69,6 +69,10 @@ export type Contest = {
   participantCount: number;
 };
 
+export type ContestDetail = Contest & {
+  descriptionMd: string;
+};
+
 export type Discussion = {
   id: string;
   title: string;
@@ -77,6 +81,14 @@ export type Discussion = {
   viewCount: number;
   pinned: boolean;
   createdAt: string;
+};
+
+export type DiscussionDetail = Discussion & {
+  bodyMd: string;
+  author: {
+    handle: string;
+    displayName?: string | null;
+  } | null;
 };
 
 export type Article = {
@@ -89,6 +101,14 @@ export type Article = {
   publishedAt: string;
 };
 
+export type ArticleDetail = Article & {
+  bodyMd: string;
+  author: {
+    handle: string;
+    displayName?: string | null;
+  } | null;
+};
+
 export type Training = {
   id: string;
   slug: string;
@@ -98,6 +118,8 @@ export type Training = {
   problemCount: number;
   progressPercent: number;
 };
+
+export type TrainingDetail = Training;
 
 export type Course = {
   id: string;
@@ -110,6 +132,10 @@ export type Course = {
   accessMode: string;
 };
 
+export type CourseDetail = Course & {
+  coverUrl: string | null;
+};
+
 export type HelpArticle = {
   id: string;
   slug: string;
@@ -118,11 +144,25 @@ export type HelpArticle = {
   updatedAt: string;
 };
 
+export type HelpArticleDetail = HelpArticle & {
+  bodyMd: string;
+};
+
 export type AdminStats = {
   users: number;
   problems: number;
   submissions: number;
   queued: number;
+};
+
+export type AdminUser = {
+  id: string;
+  handle: string;
+  displayName: string;
+  email: string | null;
+  role: string;
+  status: string;
+  createdAt: string;
 };
 
 export type ListResponse<T> = {

@@ -39,11 +39,17 @@ pub fn router() -> Router<AppState> {
         .route("/api/v1/submissions", get(list_submissions))
         .route("/api/v1/submissions/{id}", get(get_submission))
         .route("/api/v1/contests", get(list_contests))
+        .route("/api/v1/contests/{slug}", get(get_contest))
         .route("/api/v1/discussions", get(list_discussions))
+        .route("/api/v1/discussions/{id}", get(get_discussion))
         .route("/api/v1/articles", get(list_articles))
+        .route("/api/v1/articles/{slug}", get(get_article))
         .route("/api/v1/trainings", get(list_trainings))
+        .route("/api/v1/trainings/{slug}", get(get_training))
         .route("/api/v1/courses", get(list_courses))
+        .route("/api/v1/courses/{slug}", get(get_course))
         .route("/api/v1/help/articles", get(list_help_articles))
+        .route("/api/v1/help/articles/{slug}", get(get_help_article))
         .route("/api/v1/tickets", post(create_ticket))
         .route("/api/v1/admin/stats", get(admin_stats))
         .route("/api/v1/admin/users", get(admin_users))
@@ -71,9 +77,17 @@ async fn openapi() -> Json<Value> {
             "/problems/{slug}/submissions": {"post": {"summary": "创建提交"}},
             "/submissions/{id}": {"get": {"summary": "提交详情"}},
             "/contests": {"get": {"summary": "比赛列表"}},
+            "/contests/{slug}": {"get": {"summary": "比赛详情"}},
             "/discussions": {"get": {"summary": "讨论列表"}},
+            "/discussions/{id}": {"get": {"summary": "讨论详情"}},
+            "/articles": {"get": {"summary": "文章列表"}},
+            "/articles/{slug}": {"get": {"summary": "文章详情"}},
+            "/trainings": {"get": {"summary": "训练题单列表"}},
+            "/trainings/{slug}": {"get": {"summary": "训练题单详情"}},
             "/courses": {"get": {"summary": "课程列表"}},
-            "/help/articles": {"get": {"summary": "帮助文档"}}
+            "/courses/{slug}": {"get": {"summary": "课程详情"}},
+            "/help/articles": {"get": {"summary": "帮助文档"}},
+            "/help/articles/{slug}": {"get": {"summary": "帮助文档详情"}}
         }
     }))
 }
@@ -538,6 +552,30 @@ async fn list_contests(State(state): State<AppState>) -> ApiResult<Json<Value>> 
     Ok(Json(json!({"items": items})))
 }
 
+async fn get_contest(
+    State(state): State<AppState>,
+    Path(slug): Path<String>,
+) -> ApiResult<Json<Value>> {
+    let row = sqlx::query(
+        "SELECT id, slug, title, kind, status, starts_at, ends_at, description_md, participant_count FROM contests WHERE slug = $1",
+    )
+    .bind(slug)
+    .fetch_optional(&state.pool)
+    .await?
+    .ok_or(ApiError::NotFound)?;
+    Ok(Json(json!({
+        "id": row.try_get::<Uuid, _>("id")?,
+        "slug": row.try_get::<String, _>("slug")?,
+        "title": row.try_get::<String, _>("title")?,
+        "kind": row.try_get::<String, _>("kind")?,
+        "status": row.try_get::<String, _>("status")?,
+        "startsAt": row.try_get::<DateTime<Utc>, _>("starts_at")?,
+        "endsAt": row.try_get::<DateTime<Utc>, _>("ends_at")?,
+        "descriptionMd": row.try_get::<String, _>("description_md")?,
+        "participantCount": row.try_get::<i32, _>("participant_count")?
+    })))
+}
+
 async fn list_discussions(State(state): State<AppState>) -> ApiResult<Json<Value>> {
     let rows = sqlx::query(
         "SELECT id, title, category, reply_count, view_count, pinned, created_at FROM discussions ORDER BY pinned DESC, created_at DESC LIMIT 30",
@@ -559,6 +597,39 @@ async fn list_discussions(State(state): State<AppState>) -> ApiResult<Json<Value
         })
         .collect::<Vec<_>>();
     Ok(Json(json!({"items": items})))
+}
+
+async fn get_discussion(
+    State(state): State<AppState>,
+    Path(id): Path<Uuid>,
+) -> ApiResult<Json<Value>> {
+    let row = sqlx::query(
+        r#"
+        SELECT d.id, d.title, d.body_md, d.category, d.reply_count, d.view_count,
+               d.pinned, d.created_at, u.handle, u.display_name
+        FROM discussions d
+        LEFT JOIN users u ON u.id = d.author_id
+        WHERE d.id = $1
+        "#,
+    )
+    .bind(id)
+    .fetch_optional(&state.pool)
+    .await?
+    .ok_or(ApiError::NotFound)?;
+    Ok(Json(json!({
+        "id": row.try_get::<Uuid, _>("id")?,
+        "title": row.try_get::<String, _>("title")?,
+        "bodyMd": row.try_get::<String, _>("body_md")?,
+        "category": row.try_get::<String, _>("category")?,
+        "replyCount": row.try_get::<i32, _>("reply_count")?,
+        "viewCount": row.try_get::<i32, _>("view_count")?,
+        "pinned": row.try_get::<bool, _>("pinned")?,
+        "createdAt": row.try_get::<DateTime<Utc>, _>("created_at")?,
+        "author": row.try_get::<Option<String>, _>("handle")?.map(|handle| json!({
+            "handle": handle,
+            "displayName": row.try_get::<Option<String>, _>("display_name").ok().flatten()
+        }))
+    })))
 }
 
 async fn list_articles(State(state): State<AppState>) -> ApiResult<Json<Value>> {
@@ -584,6 +655,39 @@ async fn list_articles(State(state): State<AppState>) -> ApiResult<Json<Value>> 
     Ok(Json(json!({"items": items})))
 }
 
+async fn get_article(
+    State(state): State<AppState>,
+    Path(slug): Path<String>,
+) -> ApiResult<Json<Value>> {
+    let row = sqlx::query(
+        r#"
+        SELECT a.id, a.slug, a.title, a.summary, a.body_md, a.category,
+               a.reaction_count, a.published_at, u.handle, u.display_name
+        FROM articles a
+        LEFT JOIN users u ON u.id = a.author_id
+        WHERE a.slug = $1
+        "#,
+    )
+    .bind(slug)
+    .fetch_optional(&state.pool)
+    .await?
+    .ok_or(ApiError::NotFound)?;
+    Ok(Json(json!({
+        "id": row.try_get::<Uuid, _>("id")?,
+        "slug": row.try_get::<String, _>("slug")?,
+        "title": row.try_get::<String, _>("title")?,
+        "summary": row.try_get::<String, _>("summary")?,
+        "bodyMd": row.try_get::<String, _>("body_md")?,
+        "category": row.try_get::<String, _>("category")?,
+        "reactionCount": row.try_get::<i32, _>("reaction_count")?,
+        "publishedAt": row.try_get::<DateTime<Utc>, _>("published_at")?,
+        "author": row.try_get::<Option<String>, _>("handle")?.map(|handle| json!({
+            "handle": handle,
+            "displayName": row.try_get::<Option<String>, _>("display_name").ok().flatten()
+        }))
+    })))
+}
+
 async fn list_trainings(State(state): State<AppState>) -> ApiResult<Json<Value>> {
     let rows = sqlx::query(
         "SELECT id, slug, title, description_md, difficulty, problem_count, progress_percent FROM trainings ORDER BY created_at DESC LIMIT 30",
@@ -605,6 +709,28 @@ async fn list_trainings(State(state): State<AppState>) -> ApiResult<Json<Value>>
         })
         .collect::<Vec<_>>();
     Ok(Json(json!({"items": items})))
+}
+
+async fn get_training(
+    State(state): State<AppState>,
+    Path(slug): Path<String>,
+) -> ApiResult<Json<Value>> {
+    let row = sqlx::query(
+        "SELECT id, slug, title, description_md, difficulty, problem_count, progress_percent FROM trainings WHERE slug = $1",
+    )
+    .bind(slug)
+    .fetch_optional(&state.pool)
+    .await?
+    .ok_or(ApiError::NotFound)?;
+    Ok(Json(json!({
+        "id": row.try_get::<Uuid, _>("id")?,
+        "slug": row.try_get::<String, _>("slug")?,
+        "title": row.try_get::<String, _>("title")?,
+        "description": row.try_get::<String, _>("description_md")?,
+        "difficulty": row.try_get::<i16, _>("difficulty")?,
+        "problemCount": row.try_get::<i32, _>("problem_count")?,
+        "progressPercent": row.try_get::<i16, _>("progress_percent")?
+    })))
 }
 
 async fn list_courses(State(state): State<AppState>) -> ApiResult<Json<Value>> {
@@ -631,6 +757,30 @@ async fn list_courses(State(state): State<AppState>) -> ApiResult<Json<Value>> {
     Ok(Json(json!({"items": items})))
 }
 
+async fn get_course(
+    State(state): State<AppState>,
+    Path(slug): Path<String>,
+) -> ApiResult<Json<Value>> {
+    let row = sqlx::query(
+        "SELECT id, slug, title, summary, teacher_name, difficulty, lesson_count, access_mode, cover_url FROM courses WHERE slug = $1",
+    )
+    .bind(slug)
+    .fetch_optional(&state.pool)
+    .await?
+    .ok_or(ApiError::NotFound)?;
+    Ok(Json(json!({
+        "id": row.try_get::<Uuid, _>("id")?,
+        "slug": row.try_get::<String, _>("slug")?,
+        "title": row.try_get::<String, _>("title")?,
+        "summary": row.try_get::<String, _>("summary")?,
+        "teacherName": row.try_get::<String, _>("teacher_name")?,
+        "difficulty": row.try_get::<i16, _>("difficulty")?,
+        "lessonCount": row.try_get::<i32, _>("lesson_count")?,
+        "accessMode": row.try_get::<String, _>("access_mode")?,
+        "coverUrl": row.try_get::<Option<String>, _>("cover_url")?
+    })))
+}
+
 async fn list_help_articles(State(state): State<AppState>) -> ApiResult<Json<Value>> {
     let rows = sqlx::query(
         "SELECT id, slug, title, category, updated_at FROM help_articles ORDER BY category, title LIMIT 50",
@@ -650,6 +800,27 @@ async fn list_help_articles(State(state): State<AppState>) -> ApiResult<Json<Val
         })
         .collect::<Vec<_>>();
     Ok(Json(json!({"items": items})))
+}
+
+async fn get_help_article(
+    State(state): State<AppState>,
+    Path(slug): Path<String>,
+) -> ApiResult<Json<Value>> {
+    let row = sqlx::query(
+        "SELECT id, slug, title, category, body_md, updated_at FROM help_articles WHERE slug = $1",
+    )
+    .bind(slug)
+    .fetch_optional(&state.pool)
+    .await?
+    .ok_or(ApiError::NotFound)?;
+    Ok(Json(json!({
+        "id": row.try_get::<Uuid, _>("id")?,
+        "slug": row.try_get::<String, _>("slug")?,
+        "title": row.try_get::<String, _>("title")?,
+        "category": row.try_get::<String, _>("category")?,
+        "bodyMd": row.try_get::<String, _>("body_md")?,
+        "updatedAt": row.try_get::<DateTime<Utc>, _>("updated_at")?
+    })))
 }
 
 #[derive(Deserialize)]

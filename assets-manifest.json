@@ -13,6 +13,18 @@
       "type": "screenshot",
       "source": "Generated from the local OpenLuogu web application",
       "license": "MIT"
+    },
+    {
+      "path": "docs/assets/openluogu-preview-problem.png",
+      "type": "screenshot",
+      "source": "Generated from the local OpenLuogu web application",
+      "license": "MIT"
+    },
+    {
+      "path": "docs/assets/openluogu-preview-admin.png",
+      "type": "screenshot",
+      "source": "Generated from the local OpenLuogu web application with seeded local data",
+      "license": "MIT"
     }
   ],
   "excludedReferenceMaterial": {

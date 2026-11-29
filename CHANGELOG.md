@@ -6,6 +6,20 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+### Added
+
+- Mirror-derived visual reconstruction for the home, problem list/detail, contest, discussion, article, training, online class and help center pages.
+- Independent `/ti` practice entry with original OpenLuogu branding, recommended problems and training paths.
+- Detail routes and Rust API endpoints for contests, discussions, articles, trainings, courses and help articles.
+- Read-only administration overview at `/admin` with server-side role enforcement, metrics and user management table.
+- Desktop, problem, admin and mobile preview images generated from the running application.
+
+### Changed
+
+- Shared application shell now follows the measured 56 px top bar, 64 px expandable sidebar and mirror-style card density.
+- Public pages and responsive layouts were rebuilt around real API data with original OpenLuogu content and branding.
+- PRD, framework, contribution and usage documentation now separate shipped v0.1 capabilities from the 1.0 roadmap.
+
 ### Planned
 
 - Full administration console and moderation workflows.
