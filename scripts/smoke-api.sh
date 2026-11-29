@@ -33,13 +33,24 @@ submission_payload="$(jq -n \
   --arg language cpp17 \
   --arg sourceCode "$source_code" \
   '{language: $language, sourceCode: $sourceCode}')"
+idempotency_key="smoke-api-$(date +%s)-$$"
 submission_response="$(printf '%s' "$submission_payload" | curl -fsS \
   -b "$cookie_jar" \
   -H "content-type: application/json" \
   -H "x-csrf-token: ${csrf_token}" \
+  -H "idempotency-key: ${idempotency_key}" \
   --data-binary @- \
   "${api_base}/api/v1/problems/A1000/submissions")"
 submission_id="$(printf '%s' "$submission_response" | jq -er '.id')"
+duplicate_response="$(printf '%s' "$submission_payload" | curl -fsS \
+  -b "$cookie_jar" \
+  -H "content-type: application/json" \
+  -H "x-csrf-token: ${csrf_token}" \
+  -H "idempotency-key: ${idempotency_key}" \
+  --data-binary @- \
+  "${api_base}/api/v1/problems/A1000/submissions")"
+duplicate_id="$(printf '%s' "$duplicate_response" | jq -er '.id')"
+test "$submission_id" = "$duplicate_id"
 
 attempt=0
 while [ "$attempt" -lt 30 ]; do

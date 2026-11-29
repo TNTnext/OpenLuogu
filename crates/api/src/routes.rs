@@ -17,7 +17,7 @@ use chrono::{DateTime, Utc};
 use openluogu_domain::{Language, SUPPORTED_LANGUAGES, SampleCase};
 use serde::Deserialize;
 use serde_json::{Value, json};
-use sqlx::Row;
+use sqlx::{Postgres, Row, Transaction};
 use uuid::Uuid;
 
 pub fn router() -> Router<AppState> {
@@ -360,9 +360,10 @@ async fn create_submission(
     headers: HeaderMap,
     Path(slug): Path<String>,
     Json(input): Json<SubmitInput>,
-) -> ApiResult<impl IntoResponse> {
+) -> ApiResult<(StatusCode, Json<Value>)> {
     let user = require_user(&state.pool, &headers).await?;
     require_csrf(&headers, &user)?;
+    let idempotency_key = require_idempotency_key(&headers)?;
 
     if input.source_code.len() > 256 * 1024 {
         return Err(ApiError::bad_request("代码长度超过 256 KiB"));
@@ -382,6 +383,12 @@ async fn create_submission(
     let submission_id = Uuid::now_v7();
     let task_id = Uuid::now_v7();
     let mut transaction = state.pool.begin().await?;
+    if let Some(stored) =
+        idempotency_lookup(&mut transaction, user.id, "submission", &idempotency_key).await?
+    {
+        transaction.commit().await?;
+        return Ok(stored);
+    }
     sqlx::query(
         r#"
         INSERT INTO submissions (id, user_id, problem_id, language, source_code, status)
@@ -400,12 +407,19 @@ async fn create_submission(
         .bind(submission_id)
         .execute(&mut *transaction)
         .await?;
+    let body = json!({"id": submission_id, "status": "queued"});
+    idempotency_store(
+        &mut transaction,
+        user.id,
+        "submission",
+        &idempotency_key,
+        StatusCode::CREATED,
+        &body,
+    )
+    .await?;
     transaction.commit().await?;
 
-    Ok((
-        StatusCode::CREATED,
-        Json(json!({"id": submission_id, "status": "queued"})),
-    ))
+    Ok((StatusCode::CREATED, Json(body)))
 }
 
 #[derive(Deserialize)]
@@ -833,24 +847,112 @@ async fn create_ticket(
     State(state): State<AppState>,
     headers: HeaderMap,
     Json(input): Json<TicketInput>,
-) -> ApiResult<impl IntoResponse> {
+) -> ApiResult<(StatusCode, Json<Value>)> {
     let user = require_user(&state.pool, &headers).await?;
     require_csrf(&headers, &user)?;
+    let idempotency_key = require_idempotency_key(&headers)?;
     if input.subject.trim().len() < 4 {
         return Err(ApiError::bad_request("工单标题至少需要 4 个字符"));
     }
     let id = Uuid::now_v7();
+    let mut transaction = state.pool.begin().await?;
+    if let Some(stored) =
+        idempotency_lookup(&mut transaction, user.id, "ticket", &idempotency_key).await?
+    {
+        transaction.commit().await?;
+        return Ok(stored);
+    }
     sqlx::query("INSERT INTO tickets (id, user_id, subject, category) VALUES ($1, $2, $3, $4)")
         .bind(id)
         .bind(user.id)
         .bind(input.subject.trim())
         .bind(input.category.trim())
-        .execute(&state.pool)
+        .execute(&mut *transaction)
         .await?;
-    Ok((
+    let body = json!({"id": id, "status": "open"});
+    idempotency_store(
+        &mut transaction,
+        user.id,
+        "ticket",
+        &idempotency_key,
         StatusCode::CREATED,
-        Json(json!({"id": id, "status": "open"})),
-    ))
+        &body,
+    )
+    .await?;
+    transaction.commit().await?;
+    Ok((StatusCode::CREATED, Json(body)))
+}
+
+fn require_idempotency_key(headers: &HeaderMap) -> ApiResult<String> {
+    let key = headers
+        .get("idempotency-key")
+        .and_then(|value| value.to_str().ok())
+        .map(str::trim)
+        .unwrap_or_default();
+    if !(8..=128).contains(&key.len())
+        || !key
+            .chars()
+            .all(|ch| ch.is_ascii_alphanumeric() || matches!(ch, '-' | '_' | '.' | ':'))
+    {
+        return Err(ApiError::bad_request(
+            "写请求必须提供 8 到 128 位的 Idempotency-Key",
+        ));
+    }
+    Ok(key.to_owned())
+}
+
+async fn idempotency_lookup(
+    transaction: &mut Transaction<'_, Postgres>,
+    user_id: Uuid,
+    scope: &str,
+    key: &str,
+) -> ApiResult<Option<(StatusCode, Json<Value>)>> {
+    let lock_key = format!("{user_id}:{scope}:{key}");
+    sqlx::query("SELECT pg_advisory_xact_lock(hashtextextended($1, 0))")
+        .bind(&lock_key)
+        .execute(&mut **transaction)
+        .await?;
+    let row = sqlx::query_as::<_, (i16, Value)>(
+        r#"
+        SELECT status_code, response_body
+        FROM idempotency_keys
+        WHERE user_id = $1 AND scope = $2 AND key = $3
+        "#,
+    )
+    .bind(user_id)
+    .bind(scope)
+    .bind(key)
+    .fetch_optional(&mut **transaction)
+    .await?;
+    Ok(row.map(|(status, body)| {
+        let status =
+            StatusCode::from_u16(status as u16).unwrap_or(StatusCode::INTERNAL_SERVER_ERROR);
+        (status, Json(body))
+    }))
+}
+
+async fn idempotency_store(
+    transaction: &mut Transaction<'_, Postgres>,
+    user_id: Uuid,
+    scope: &str,
+    key: &str,
+    status: StatusCode,
+    body: &Value,
+) -> ApiResult<()> {
+    sqlx::query(
+        r#"
+        INSERT INTO idempotency_keys (user_id, scope, key, status_code, response_body)
+        VALUES ($1, $2, $3, $4, $5)
+        "#,
+    )
+    .bind(user_id)
+    .bind(scope)
+    .bind(key)
+    .bind(status.as_u16() as i16)
+    .bind(body)
+    .execute(&mut **transaction)
+    .await?;
+    Ok(())
 }
 
 async fn admin_stats(State(state): State<AppState>, headers: HeaderMap) -> ApiResult<Json<Value>> {

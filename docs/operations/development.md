@@ -1,194 +1,261 @@
 # 开发环境
 
-## 1. 基准环境
+## 1. 工具版本
 
-- Ubuntu 24.04 LTS x86_64。
-- Node.js 22 LTS。
-- pnpm 10，通过 Corepack 激活。
-- Rust stable，由仓库根目录 `rust-toolchain.toml` 固定组件。
-- PostgreSQL 17；本机开发可使用系统兼容版本。
-- 判题只在 Linux 上验收。
+| 工具 | 版本 |
+|---|---|
+| Node.js | 22 LTS |
+| pnpm | 10.33.0 |
+| Rust | stable，最低 1.85 |
+| PostgreSQL | 16 或 17 |
+| Playwright Chromium | 1.55.1 配套版本 |
 
-Windows 可以使用 WSL2。参考镜像放在 `fixtures/reference-frontend/`，该目录已被 Git 忽略，不得进入生产构建或对外静态目录。
-
-## 2. TUNA 软件源
-
-本仓库默认使用清华大学开源软件镜像站：
-
-```text
-https://mirrors.tuna.tsinghua.edu.cn/
-```
-
-### 2.1 Ubuntu APT
-
-Ubuntu 24.04 的 `/etc/apt/sources.list.d/ubuntu.sources` 应同时将主源和安全源指向 TUNA：
-
-```text
-https://mirrors.tuna.tsinghua.edu.cn/ubuntu/
-```
-
-首次切换前备份原配置：
-
-```bash
-sudo cp /etc/apt/sources.list.d/ubuntu.sources \
-  /etc/apt/sources.list.d/ubuntu.sources.bak
-```
-
-仓库提供幂等配置脚本，执行前会检查系统发行版和现有配置：
+Ubuntu：
 
 ```bash
 sudo ./scripts/configure-ubuntu-tuna.sh
 sudo apt-get update
-```
-
-脚本只处理 Ubuntu 的 deb822 源文件，识别到非 Ubuntu 系统时退出。
-
-### 2.2 Cargo
-
-仓库级 `.cargo/config.toml` 将 crates.io 替换为 TUNA sparse registry：
-
-```toml
-[source.crates-io]
-replace-with = "tuna"
-
-[source.tuna]
-registry = "sparse+https://mirrors.tuna.tsinghua.edu.cn/crates.io-index/"
-```
-
-在仓库内直接运行 Cargo 命令即可使用该配置。下载后的 crate 目录应位于：
-
-```text
-~/.cargo/registry/src/mirrors.tuna.tsinghua.edu.cn-*/
-```
-
-### 2.3 Rustup
-
-Rustup 的发布清单与更新程序使用以下地址：
-
-```text
-RUSTUP_DIST_SERVER=https://mirrors.tuna.tsinghua.edu.cn/rustup
-RUSTUP_UPDATE_ROOT=https://mirrors.tuna.tsinghua.edu.cn/rustup/rustup
-```
-
-使用仓库包装脚本运行 Cargo 时，环境变量会同时对子进程生效：
-
-```bash
-./scripts/use-tuna-env.sh cargo check --workspace
-```
-
-需要在当前 shell 内连续执行多条 Rust 命令时，可以加载环境：
-
-```bash
-source scripts/use-tuna-env.sh
-cargo fmt --all --check
-cargo clippy --workspace --all-targets -- -D warnings
-```
-
-安装或更新工具链时显式使用包装脚本：
-
-```bash
+sudo apt-get install -y \
+  build-essential pkg-config libssl-dev postgresql postgresql-client \
+  bubblewrap curl jq git python3 python3-pip pypy3 default-jdk golang-go
+sudo ./scripts/install-node-tuna.sh
+export PATH="/opt/node22/bin:$PATH"
+corepack enable
+corepack prepare pnpm@10.33.0 --activate
 ./scripts/use-tuna-env.sh rustup toolchain install stable \
   --profile minimal --component rustfmt --component clippy
 ```
 
-### 2.4 Node.js 依赖
-
-Node.js 22 预编译运行时从 TUNA 的 `/nodejs-release/` 获取：
-
-```text
-https://mirrors.tuna.tsinghua.edu.cn/nodejs-release/
-```
-
-仓库脚本会解析 `latest-v22.x`，下载 Linux x64 或 arm64 压缩包，并使用同一镜像目录下的 `SHASUMS256.txt` 校验 SHA-256。默认安装到 `/opt/node22`；目标目录已存在时拒绝覆盖：
+## 2. 初始化
 
 ```bash
-sudo ./scripts/install-node-tuna.sh
-sudo ln -sfn /opt/node22/bin/node /usr/local/bin/node
-sudo ln -sfn /opt/node22/bin/npm /usr/local/bin/npm
-sudo ln -sfn /opt/node22/bin/npx /usr/local/bin/npx
-sudo ln -sfn /opt/node22/bin/corepack /usr/local/bin/corepack
-node --version
-```
-
-截至 2026-11-29，TUNA 没有公开可用的 npm registry 端点，访问 `/npm/` 返回 404。项目不得写入伪造的 TUNA npm 地址，也不强制开发者使用来源不明的第三方镜像。前端依赖使用官方 registry；脚本同时导出 Node 生态工具可识别的 TUNA 运行时镜像变量：
-
-```bash
-source scripts/use-tuna-env.sh
-corepack enable
-corepack prepare pnpm@10.33.0 --activate
-pnpm install
-```
-
-`NODEJS_ORG_MIRROR` 和 `NVM_NODEJS_ORG_MIRROR` 只影响 Node.js 预编译产物下载，不改变 npm registry。该例外只适用于 npm 包；APT、Cargo、Rustup 和 Node.js 运行时仍使用 TUNA。
-
-## 3. 数据库
-
-本地角色和数据库应与 `.env.example` 一致：
-
-```sql
-CREATE ROLE openluogu LOGIN PASSWORD 'openluogu_dev';
-CREATE DATABASE openluogu OWNER openluogu;
-```
-
-复制配置并启动 API：
-
-```bash
+git clone https://github.com/TNTnext/OpenLuogu.git
+cd OpenLuogu
 cp .env.example .env
-./scripts/use-tuna-env.sh cargo run -p openluogu-api
+pnpm install
 ```
 
-API 启动时运行只追加的 SQLx migration。禁止修改已发布的 migration，变更通过新文件完成。
-
-## 4. 前端
+创建开发数据库：
 
 ```bash
-pnpm install
-pnpm --filter @openluogu/web dev
+sudo -u postgres psql -c \
+  "CREATE ROLE openluogu LOGIN PASSWORD 'openluogu_dev';"
+sudo -u postgres psql -c \
+  "CREATE DATABASE openluogu OWNER openluogu;"
 ```
 
-默认地址：
+API 启动时自动执行 migration 和 seed。
+
+## 3. 三进程开发
+
+```bash
+# terminal 1
+./scripts/use-tuna-env.sh cargo run -p openluogu-api
+
+# terminal 2
+./scripts/use-tuna-env.sh cargo run -p openluogu-judge
+
+# terminal 3
+pnpm dev
+```
+
+Web 使用 `node --watch`。镜像壳和 public 资源改动会直接影响下一次页面请求；
+Rust 进程需要按 Cargo watch 或手动重启。
+
+## 4. 前端开发
+
+前端不是 React/Next.js 项目。关键文件：
+
+| 文件 | 改动范围 |
+|---|---|
+| `apps/web/src/templates.mjs` | 业务页面主体 |
+| `apps/web/src/html.mjs` | 镜像壳清理、导航、品牌和会话 |
+| `apps/web/src/routes.mjs` | canonical path 与旧链接别名 |
+| `apps/web/src/data.mjs` | API 代理和会话上下文 |
+| `apps/web/src/markdown.mjs` | Markdown/LaTeX |
+| `apps/web/public/openluogu.css` | 桌面增强样式 |
+| `apps/web/public/openluogu.js` | 渐进增强交互 |
+| `apps/web/mirror/site/shells/*.html` | 14 个桌面壳 |
+
+### 页面改动流程
+
+1. 选择最接近的现有壳。
+2. 在 `templates.mjs` 生成主体 HTML。
+3. 在 `html.mjs` 更新壳映射。
+4. 在 `openluogu.css` 用 `body.ol-desktop` 限定新增样式。
+5. 在 `openluogu.js` 添加渐进增强。
+6. 添加 Node 单测与桌面 E2E。
+
+不要重新引入 Next.js、React、Tailwind Dashboard 模板或独立移动布局。
+
+## 5. 镜像重新导入
+
+原始压缩包只在本地分析，不提交：
+
+```bash
+mkdir -p fixtures/reference-frontend
+unzip -q luogu-mirror-20261129.zip -d fixtures/reference-frontend
+pnpm --filter @openluogu/web import:mirror
+```
+
+脚本会更新壳、资源和 provenance。执行后必须人工检查：
+
+- 无远程脚本。
+- 无旧 CSRF、账号、Cookie 和用户内容。
+- 无移动导航。
+- 无旧域名、商标和版权文字。
+- 站内链接无 `target="_blank"`。
+- 资源哈希和来源仍存在。
+
+然后运行完整检查与截图，确认没有把人工清理覆盖掉。
+
+## 6. 常用检查
+
+```bash
+pnpm typecheck
+pnpm lint
+pnpm test
+pnpm build
+pnpm test:e2e
+cargo fmt --all --check
+cargo clippy --workspace --all-targets -- -D warnings
+cargo test --workspace
+```
+
+Playwright 首次安装：
+
+```bash
+pnpm --filter @openluogu/web exec playwright install chromium
+```
+
+生成真实预览：
+
+```bash
+OPENLUOGU_ADMIN_USERNAME=admin \
+OPENLUOGU_ADMIN_PASSWORD='OpenLuogu2026!' \
+pnpm previews
+```
+
+输出：
 
 ```text
-Web: http://127.0.0.1:3000
-API: http://127.0.0.1:8080
+docs/assets/openluogu-preview.png
+docs/assets/openluogu-preview-problem.png
+docs/assets/openluogu-preview-admin.png
 ```
 
-所有 API 调用必须经过 `/api/v1`。Web 进程不持有数据库凭据。
+## 7. 后端开发
 
-## 5. 判题
+### 目录
 
-```bash
-./scripts/use-tuna-env.sh cargo run -p openluogu-judge
+| 目录 | 职责 |
+|---|---|
+| `crates/api/src/routes.rs` | HTTP handler、SQL 事务和响应 |
+| `crates/api/src/auth.rs` | 密码、会话和角色 |
+| `crates/api/src/error.rs` | 稳定错误映射 |
+| `crates/api/src/seed.rs` | 原创演示数据 |
+| `crates/domain` | DTO 和语言矩阵 |
+| `crates/judge` | worker、沙箱、结果回写 |
+
+### 新增 API
+
+1. 在 PRD 定义行为。
+2. 定义显式请求/响应 DTO。
+3. 写 migration（如有 schema 变化）。
+4. 在事务中实现业务。
+5. 鉴权、CSRF、幂等和审计按需加入。
+6. 更新 Web、OpenAPI、烟测和文档。
+
+### 错误
+
+统一使用：
+
+```json
+{
+  "error": {
+    "code": "STABLE_CODE",
+    "message": "用户可读消息",
+    "requestId": "..."
+  }
+}
 ```
 
-开发机至少需要 gcc、g++、rustc、go、javac/java、python3、pypy3 和 node。判题容器化不在当前阶段实施；生产安全验收要求 cgroup v2、seccomp、Landlock 或经过评估的等价隔离链路。
+不得把 SQLx 错误、panic、文件路径或内部堆栈返回给浏览器。
 
-API 和 worker 均启动后，可运行真实端到端烟测：
+## 8. Judge 开发
+
+本地必须使用 Linux。核心要求：
+
+- 任务领取在事务中使用 `FOR UPDATE SKIP LOCKED`。
+- 过期 `running` 任务恢复为 `pending`。
+- 编译与运行都设置上限。
+- 禁网、只读系统和独立临时目录。
+- 状态分类稳定。
+- 结果回写幂等。
+- 新语言同时更新 domain、Judge adapter、Web 下拉和文档。
+
+运行：
 
 ```bash
-./scripts/smoke-api.sh
 ./scripts/smoke-judge.sh
 ```
 
-## 6. 常见检查
+不要把脚本通过当成生产沙箱验收。公网多租户环境仍需 cgroup v2、seccomp、
+Landlock/nsjail 和独立主机。
+
+## 9. 数据库
+
+查看 migration：
 
 ```bash
-apt-get policy ripgrep
-grep -R "mirrors.tuna.tsinghua.edu.cn/ubuntu" /etc/apt/sources.list.d
-sed -n '1,80p' .cargo/config.toml
-find ~/.cargo/registry/src -maxdepth 1 -type d -name 'mirrors.tuna.tsinghua.edu.cn-*'
-curl -I https://mirrors.tuna.tsinghua.edu.cn/crates.io-index/config.json
-curl -I https://mirrors.tuna.tsinghua.edu.cn/nodejs-release/
-curl -I https://mirrors.tuna.tsinghua.edu.cn/rustup/
+ls migrations
+psql "$DATABASE_URL" -c '\dt'
 ```
 
-提交前执行：
+新建 migration：
+
+```text
+migrations/0004_short_description.sql
+```
+
+规则：
+
+- 只追加。
+- 使用 UTC 时间。
+- 新查询有上限和稳定排序。
+- 不提交数据库 dump、真实用户数据或隐藏测试数据。
+- 空库和上一版本快照都测试。
+
+## 10. 故障
+
+### Node 语法或资源失败
 
 ```bash
-./scripts/use-tuna-env.sh cargo fmt --all --check
-./scripts/use-tuna-env.sh cargo clippy --workspace --all-targets -- -D warnings
-./scripts/use-tuna-env.sh cargo test --workspace
-pnpm lint
 pnpm typecheck
-pnpm test
+pnpm lint
+```
+
+### E2E 浏览器缺失
+
+```bash
+pnpm --filter @openluogu/web exec playwright install chromium
+```
+
+### 端口占用
+
+```bash
+ss -lntp | grep -E '3000|8080|5432'
+```
+
+### API 未启动
+
+```bash
+curl -v http://127.0.0.1:8080/health/ready
+```
+
+### 判题一直排队
+
+```bash
+psql "$DATABASE_URL" -c \
+  "select status, count(*) from judge_tasks group by status;"
 ```

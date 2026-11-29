@@ -1,0 +1,642 @@
+.markdown {
+  position: relative;
+  word-wrap: break-word;
+  padding: 0.5em;
+  --text-color-h: black;
+  --text-color-p: black;
+  --text-color-i: #666666;
+}
+.markdown h1, .markdown h2 {
+  padding-bottom: 0.2em;
+  border-bottom: solid 1px #eee;
+}
+.markdown h1 {
+  margin: 0.5rem 0;
+  font-size: 2em;
+}
+.markdown h2 {
+  margin: 0.5rem 0;
+  font-size: 1.5em;
+}
+.markdown h3 {
+  margin: 0.5rem 0;
+  font-size: 1.17em;
+}
+.markdown h4 {
+  margin: 0.5rem 0;
+  font-size: 1em;
+}
+.markdown h5 {
+  margin: 0.5rem 0;
+  font-size: 0.83em;
+}
+.markdown h6 {
+  margin: 0.5rem 0;
+  font-size: 0.67em;
+}
+.markdown img {
+  max-width: 100%;
+}
+.markdown p {
+  margin: 1rem 0;
+}
+.markdown ul {
+  padding-left: 1.5em;
+  list-style: outside disc;
+}
+.markdown ol {
+  padding-left: 1.5em;
+  list-style: outside decimal;
+}
+.markdown hr {
+  margin: 1em 0;
+  height: 0;
+  border: none;
+  border-bottom: solid 1px #eee;
+}
+.markdown .katex-display {
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+.markdown strong {
+  font-weight: bold;
+}
+.markdown em {
+  color: var(--text-color-i);
+  font-style: normal;
+  font-family: Georgia, "Times New Roman", Times, Kai, "Kaiti SC", KaiTi, BiauKai, FontAwesome, serif;
+}
+.markdown blockquote {
+  margin: 0.5em 0;
+  padding: 0.2em 0 0.2em 0.8em;
+  border-left: 5px solid #eee;
+}
+.markdown blockquote blockquote {
+  margin-left: -0.2em;
+  background-color: transparent;
+}
+.markdown table {
+  border-collapse: collapse;
+}
+.markdown table tr > th {
+  padding: 0.5em 1em;
+  border-top: 3px solid black;
+  border-bottom: 2px solid black;
+  border-left: 1px solid black;
+  border-right: 1px solid black;
+}
+.markdown table tr > th:first-child {
+  border-left: none;
+}
+.markdown table tr > th:last-child {
+  border-right: none;
+}
+.markdown table tr > td {
+  padding: 0.5em 0.8em;
+  border: 1px solid black;
+}
+.markdown table tr > td:first-child {
+  border-left: none;
+}
+.markdown table tr > td:last-child {
+  border-right: none;
+}
+.markdown table tr:first-child {
+  border-top: 3px solid black;
+}
+.markdown table tr:last-child {
+  border-bottom: 3px solid black;
+}
+.markdown .video {
+  width: 100%;
+  aspect-ratio: 16/9;
+}
+.markdown code {
+  font-family: consolas;
+}
+.markdown .code-container {
+  border: 1px solid black;
+  background-color: rgba(0, 0, 0, 0.1);
+  position: relative;
+  margin-left: 0.5em;
+  margin-right: -0.5em;
+}
+.markdown .code-container > .line-number {
+  box-sizing: content-box;
+  position: absolute;
+  right: 100%;
+  padding: 1em 0.5em;
+  font-family: consolas;
+}
+.markdown .code-container > .line-number > .number {
+  display: block;
+  text-align: right;
+}
+.markdown .code-container > .copy-button {
+  position: absolute;
+  top: 0.5em;
+  right: 0.5em;
+  padding: 0.6em 0.6em;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: 0.2s ease-in-out opacity, 0.2s ease-in-out color, 0.2s ease-in-out background-color;
+  color: var(--minor-color);
+  background-color: var(--minor-color-l4);
+  border: none;
+  border-radius: 4px;
+  cursor: pointer;
+  opacity: 0;
+}
+.markdown .code-container:hover > .copy-button {
+  opacity: 1;
+}
+.markdown .code-container:hover > .copy-button:hover {
+  color: var(--minor-color-l4);
+  background-color: var(--text-minor-color-h);
+}
+.markdown .code-container .hljs {
+  background-color: transparent;
+}
+.markdown .callout {
+  margin: 0.5em 0;
+  padding: 0.1em 0.5em;
+  border-radius: 5px;
+  background-color: rgba(255, 255, 255, 0.6);
+  overflow: hidden;
+}
+.markdown .callout .code-container {
+  margin: 0.5em 0em 0.5em 2em;
+}
+.markdown .callout.has-headline > p:first-child {
+  margin: -0.1em -0.5em 0 -0.5em;
+  padding: 0.5em;
+}
+.markdown .callout.info {
+  border: 1px solid #409EFF;
+  box-shadow: 2px 2px 5px rgb(from #409EFF r g b/0.5);
+}
+.markdown .callout.info p, .markdown .callout.info li {
+  color: var(--callout-text-info);
+}
+.markdown .callout.info.has-headline > p:first-child {
+  background-color: rgb(from #409EFF r g b/0.4);
+  color: var(--callout-head-info);
+}
+.markdown .callout.info.has-headline > p:first-child::before {
+  float: left;
+  content: url("data:image/svg+xml;utf8,<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 512 512\"><%21--%21Font Awesome Free 6.5.2 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free Copyright 2024 Fonticons, Inc.--><path d=\"M256 512A256 256 0 1 0 256 0a256 256 0 1 0 0 512zM216 336h24V272H216c-13.3 0-24-10.7-24-24s10.7-24 24-24h48c13.3 0 24 10.7 24 24v88h8c13.3 0 24 10.7 24 24s-10.7 24-24 24H216c-13.3 0-24-10.7-24-24s10.7-24 24-24zm40-208a32 32 0 1 1 0 64 32 32 0 1 1 0-64z\" fill=\"%23409EFF\"/></svg>");
+  margin: 2px 0.4em 2px 0;
+  width: 18px;
+  height: 18px;
+}
+.markdown .callout.error {
+  border: 1px solid #F56C6C;
+  box-shadow: 2px 2px 5px rgb(from #F56C6C r g b/0.5);
+}
+.markdown .callout.error p, .markdown .callout.error li {
+  color: var(--callout-text-erro);
+}
+.markdown .callout.error.has-headline > p:first-child {
+  background-color: rgb(from #F56C6C r g b/0.4);
+  color: var(--callout-head-erro);
+}
+.markdown .callout.error.has-headline > p:first-child::before {
+  float: left;
+  content: url("data:image/svg+xml;utf8,<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 512 512\"><%21--%21Font Awesome Free 6.5.2 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free Copyright 2024 Fonticons, Inc.--><path d=\"M256 512A256 256 0 1 0 256 0a256 256 0 1 0 0 512zM175 175c9.4-9.4 24.6-9.4 33.9 0l47 47 47-47c9.4-9.4 24.6-9.4 33.9 0s9.4 24.6 0 33.9l-47 47 47 47c9.4 9.4 9.4 24.6 0 33.9s-24.6 9.4-33.9 0l-47-47-47 47c-9.4 9.4-24.6 9.4-33.9 0s-9.4-24.6 0-33.9l47-47-47-47c-9.4-9.4-9.4-24.6 0-33.9z\" fill=\"%23F56C6C\"/></svg>");
+  margin: 2px 0.4em 2px 0;
+  width: 18px;
+  height: 18px;
+}
+.markdown .callout.success {
+  border: 1px solid #67C23A;
+  box-shadow: 2px 2px 5px rgb(from #67C23A r g b/0.5);
+}
+.markdown .callout.success p, .markdown .callout.success li {
+  color: var(--callout-text-succ);
+}
+.markdown .callout.success.has-headline > p:first-child {
+  background-color: rgb(from #67C23A r g b/0.4);
+  color: var(--callout-head-succ);
+}
+.markdown .callout.success.has-headline > p:first-child::before {
+  float: left;
+  content: url("data:image/svg+xml;utf8,<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 512 512\"><%21--%21Font Awesome Free 6.5.2 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free Copyright 2024 Fonticons, Inc.--><path d=\"M256 512A256 256 0 1 0 256 0a256 256 0 1 0 0 512zM369 209L241 337c-9.4 9.4-24.6 9.4-33.9 0l-64-64c-9.4-9.4-9.4-24.6 0-33.9s24.6-9.4 33.9 0l47 47L335 175c9.4-9.4 24.6-9.4 33.9 0s9.4 24.6 0 33.9z\" fill=\"%2367C23A\"/></svg>");
+  margin: 2px 0.4em 2px 0;
+  width: 18px;
+  height: 18px;
+}
+.markdown .callout.warning {
+  border: 1px solid #E6A23C;
+  box-shadow: 2px 2px 5px rgb(from #E6A23C r g b/0.5);
+}
+.markdown .callout.warning p, .markdown .callout.warning li {
+  color: var(--callout-text-warn);
+}
+.markdown .callout.warning.has-headline > p:first-child {
+  background-color: rgb(from #E6A23C r g b/0.4);
+  color: var(--callout-head-warn);
+}
+.markdown .callout.warning.has-headline > p:first-child::before {
+  float: left;
+  content: url("data:image/svg+xml;utf8,<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 512 512\"><%21--%21Font Awesome Free 6.5.2 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free Copyright 2024 Fonticons, Inc.--><path d=\"M256 512A256 256 0 1 0 256 0a256 256 0 1 0 0 512zm0-384c13.3 0 24 10.7 24 24V264c0 13.3-10.7 24-24 24s-24-10.7-24-24V152c0-13.3 10.7-24 24-24zM224 352a32 32 0 1 1 64 0 32 32 0 1 1 -64 0z\" fill=\"%23E6A23C\"/></svg>");
+  margin: 2px 0.4em 2px 0;
+  width: 18px;
+  height: 18px;
+}
+.markdown .callout .callout {
+  background-color: transparent;
+}
+
+.casket {
+  --casket-color: var(--lfe-color--primary);
+  --casket-color-l1: var(--lfe-color--fill-1);
+  --casket-color-l2: var(--lfe-color--fill-2);
+  --casket-color-d1: var(--lfe-color--primary);
+  --casket-color-d2: var(--lfe-color--text-1);
+  --casket-tl-color: var(--lfe-color--text-1);
+  --casket-bd-color: var(--lfe-color--border-1);
+  --casket-sp-color: var(--lfe-color--border-1);
+  --casket-bg-color: var(--lfe-color--bg-container);
+  color: var(--lfe-color--text-1);
+}
+.casket.cs-main {
+  display: flex;
+  flex-direction: column;
+  background-color: var(--casket-bg-color);
+  box-sizing: border-box;
+  border: 2px solid var(--casket-bd-color);
+  border-radius: 4px;
+}
+.casket.cs-main.cs-full-screen {
+  position: fixed;
+  inset: 0;
+  border: none;
+  height: 100vh !important;
+  z-index: 50;
+}
+.casket.cs-main.cs-full-screen > .cs-content {
+  height: auto !important;
+  min-height: 0;
+}
+.casket .cs-header {
+  border-bottom: 1px solid var(--casket-sp-color);
+  background-color: var(--casket-bg-color);
+  border-top-left-radius: 4px;
+  border-top-right-radius: 4px;
+}
+.casket .cs-footer {
+  border-top: 1px solid var(--casket-sp-color);
+  color: var(--casket-color-d2);
+  background-color: var(--casket-bg-color);
+  border-top-left-radius: 4px;
+  border-top-right-radius: 4px;
+  display: flex;
+  padding: 0.2em 0.5em;
+  justify-content: space-between;
+  font-size: small;
+}
+.casket .cs-footer-button {
+  display: inline-block;
+  cursor: pointer;
+  padding: 0 0.2em;
+  margin: 0 0.2em;
+  border-radius: 4px;
+  transition: 0.2s ease-in-out background-color;
+}
+.casket .cs-footer-button:hover {
+  background-color: var(--casket-color-l1);
+}
+.casket .cs-content {
+  display: flex;
+  flex-grow: 1;
+}
+.casket .cs-midline {
+  border-right: 1px solid var(--casket-sp-color);
+}
+.casket .cs-zone-half {
+  width: 50%;
+}
+.casket .cs-zone-full {
+  width: 100%;
+}
+.casket .cs-editor {
+  position: relative;
+  padding: 0 0;
+  box-sizing: border-box;
+  font-size: large;
+}
+.casket .cs-viewer {
+  position: relative;
+  padding: 0 0.5em;
+  overflow-y: auto;
+  box-sizing: border-box;
+}
+.casket .cs-toolbar {
+  color: var(--casket-tl-color);
+  height: 24px;
+  padding: 0.2em 0.5em;
+}
+.casket .cs-toolbar > div {
+  display: inline-block;
+}
+.casket .cs-toolbar > div:last-child {
+  float: right;
+}
+.casket .cs-toolbar-group {
+  display: inline-flex;
+  align-items: center;
+  height: auto;
+}
+.casket .cs-toolbar-group:not(:last-child) {
+  padding-right: 0.2em;
+  border-right: 2px solid var(--casket-sp-color);
+  margin-right: 0.2em;
+}
+.casket .cs-toolbar-tool {
+  height: 24px;
+  width: 24px;
+  position: relative;
+  background-color: transparent;
+  border-radius: 4px;
+  transition: 0.2s ease-in-out background-color;
+  overflow: visible;
+}
+.casket .cs-toolbar-tool .cs-icon {
+  height: 18px;
+  width: 18px;
+  position: absolute;
+  inset: 0;
+  margin: auto;
+}
+.casket .cs-toolbar-tool.active {
+  background-color: var(--lfe-color--fill-2);
+}
+.casket .cs-toolbar-tool:hover {
+  background-color: var(--lfe-color--fill-2);
+}
+.casket .cs-toolbar-tool:hover > .cs-tooltip {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+.casket .cs-toolbar-tool:not(:last-child) {
+  margin-right: 0.2em;
+}
+.casket .cs-tooltip {
+  display: block;
+  padding: 0.5em;
+  z-index: 4;
+  opacity: 0;
+  position: absolute;
+  pointer-events: none;
+  font-size: small;
+  border-radius: 4px;
+  background-color: var(--lfe-color--bg-spotlight);
+  color: var(--lfe-color--text-inverse-1);
+  transform: translate(-50%, 1em);
+  transition: 0.2s ease-in-out opacity, 0.2s ease-in-out transform;
+  white-space: nowrap;
+  width: -moz-fit-content;
+  width: fit-content;
+  position: absolute;
+  left: 50%;
+  bottom: -2.5em;
+}
+.casket .cs-dialog-container {
+  position: fixed;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background-color: rgba(var(--lcolor--shadow), 0.2);
+  z-index: 100;
+}
+.casket .cs-upload {
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  position: absolute;
+  top: 0;
+  left: 0;
+  opacity: 0;
+  transition: 0.2s ease-in-out opacity;
+  pointer-events: none;
+  padding: 0.2em;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 5px dashed var(--casket-color-l1);
+  color: var(--casket-color-d2);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  background-color: var(--casket-color-l2);
+  font-size: xx-large;
+}
+.casket .cs-upload.dragging {
+  opacity: 0.5;
+}
+@keyframes cs-dialog-slidein {
+  from {
+    transform: translateY(-2em);
+  }
+  to {
+    transform: none;
+  }
+}
+.casket .cs-close-container {
+  width: 24px;
+  height: 24px;
+  float: right;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  cursor: pointer;
+}
+.casket .cs-close-button {
+  color: var(--lfe-color--text-2);
+  width: 16px;
+  height: 16px;
+  transition: 0.2s ease-in-out color, 0.2s ease-in-out transform;
+}
+.casket .cs-close-button:hover {
+  transform: scale(1.3);
+}
+.casket .cs-dialog {
+  background-color: var(--casket-bg-color);
+  border-radius: 5px;
+  padding: 1em;
+  animation: cs-dialog-slidein 0.2s;
+  width: min(500px, 70%);
+  min-height: 200px;
+}
+.casket .cs-dialog-big {
+  width: min(1080px, 70%);
+  height: 70%;
+  display: flex;
+}
+.casket .cs-dialog-sidebar {
+  flex: 2;
+  padding-right: 1em;
+  margin-right: 1em;
+  border-right: 1px dashed var(--casket-sp-color);
+  display: flex;
+  flex-direction: column;
+}
+.casket .cs-dialog-view {
+  flex: 4;
+  overflow: auto;
+}
+.casket .cs-dialog-header {
+  height: 1.6em;
+  border-bottom: 1px solid var(--casket-sp-color);
+  padding-bottom: 0.2em;
+  margin-bottom: 1.5em;
+  font-size: large;
+}
+.casket .cs-dialog-item {
+  width: 100%;
+  display: flex;
+}
+.casket .cs-dialog-item-label {
+  display: inline-block;
+  width: 5em;
+  margin-right: 0.5em;
+}
+.casket .cs-dialog-item-content {
+  flex-grow: 1;
+}
+.casket .cs-dialog-item:not(:last-child) {
+  margin-bottom: 1em;
+}
+.casket .cs-dialog input, .casket .cs-dialog textarea, .casket .cs-dialog select {
+  color: var(--lfe-color--text-1);
+  background-color: var(--lfe-color--bg-layout);
+  border-color: var(--casket-bd-color);
+}
+.casket .cs-dialog select {
+  height: 24px;
+}
+.casket .cs-dialog input {
+  height: 24px;
+  padding: 0;
+}
+.casket .cs-dialog textarea {
+  resize: vertical;
+  font-family: var(--lfe-code-font, monospace);
+  overflow: auto;
+  padding: 0.5em;
+  border-radius: 5px;
+}
+.casket .cs-dialog-submit-area {
+  display: flex;
+  justify-content: flex-end;
+}
+.casket .cs-dialog-timeline {
+  margin-bottom: 1em;
+}
+.casket .cs-dialog-timeline-item {
+  display: flex;
+  align-items: start;
+  flex-direction: column;
+}
+.casket .cs-dialog-timeline-item:hover {
+  background-color: var(--casket-color-l2);
+  cursor: pointer;
+}
+.casket .cs-dialog-timeline-item-source {
+  color: var(--casket-color-d2);
+  font-size: small;
+  text-overflow: ellipsis;
+  overflow: hidden;
+  white-space: nowrap;
+}
+.casket .cs-dialog-option {
+  transition: 0.2s ease-in-out background-color;
+}
+.casket .cs-dialog-button {
+  cursor: pointer;
+  border-radius: 4px;
+  padding: 0.4em 1em;
+  color: var(--lfe-color--text-1);
+  border-color: var(--casket-bd-color);
+  background-color: var(--lfe-color--fill-4);
+  transition: 0.2s ease-in-out background-color;
+}
+.casket .cs-dialog-button:not(:last-child) {
+  margin-right: 1em;
+}
+.casket .cs-dialog-button-info {
+  border: 1px solid var(--casket-color-l1);
+  background-color: var(--casket-color-l2);
+  color: var(--casket-color-d2);
+}
+.casket .cs-dialog-button-info:hover {
+  background-color: var(--casket-color-l1);
+}
+.casket .cs-dialog-button-selected {
+  background-color: var(--casket-color-l1);
+  border: 2px solid var(--casket-color-l1);
+}
+.casket .cs-dialog-upload {
+  width: 100%;
+  height: 30vh;
+  border: 2px dashed var(--casket-color-d1);
+  border-radius: 10px;
+  background-color: rgba(var(--lcolor--primary), 0.08);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: x-large;
+  color: var(--casket-color-d1);
+  transition: 0.2s ease-in-out background-color;
+}
+.casket .cs-dialog-upload:hover {
+  background-color: rgba(var(--lcolor--primary), 0.15);
+}
+.casket .cs-dialog-area {
+  flex-grow: 1;
+  display: flex;
+  flex-direction: column;
+  margin-bottom: 1em;
+}
+.casket .cs-dialog-table-editor {
+  height: 100%;
+  width: 100%;
+  margin: 0;
+  border: 2px solid var(--casket-bd-color);
+  border-collapse: collapse;
+  flex-direction: column;
+  table-layout: fixed;
+  display: table;
+}
+.casket .cs-dialog-table-editor > tbody > tr {
+  overflow: hidden;
+}
+.casket .cs-dialog-table-editor > tbody > tr > td {
+  border: 2px solid var(--casket-bd-color);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  -webkit-user-select: none;
+     -moz-user-select: none;
+          user-select: none;
+}
+.casket .cs-dialog-table-editor > tbody > tr > td:hover {
+  background-color: var(--lfe-color--fill-1);
+}
+.casket .cs-dialog-table-editor > tbody > tr > td.selected {
+  background-color: var(--lfe-color--fill-2);
+}
+
+.casket .markdown {
+  --text-color-h: var(--lfe-color--text-1);
+  --text-color-p: var(--lfe-color--text-1);
+  --text-color-i: var(--lfe-color--text-2);
+}
+.casket .markdown h1, .casket .markdown h2, .casket .markdown hr, .casket .markdown blockquote, .casket .markdown th, .casket .markdown td {
+  border-color: var(--lfe-color--border-1);
+}
+

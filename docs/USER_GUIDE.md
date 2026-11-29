@@ -1,341 +1,197 @@
 # OpenLuogu 使用与部署指南
 
-本文面向首次部署 OpenLuogu 的维护者、管理员和本地开发者，覆盖环境准备、数据库初始化、启动、验证、日常使用、升级和常见故障。
+本文面向部署者、管理员和本地开发者，覆盖 Ubuntu 原生安装、配置、启动、升级、
+备份和故障排查。容器部署不在 v0.1 范围内。
 
-产品范围见 [PRD](PRD.md)，系统边界见 [框架说明](FRAMEWORK.md)。当前版本使用原生 Linux 进程，不依赖 Docker。
+## 1. 部署模型
 
-## 1. 运行架构
+OpenLuogu v0.1 由四个服务组成：
 
-OpenLuogu 由三个长期运行的应用进程和一个数据库组成：
-
-| 进程 | 默认地址 | 职责 |
+| 服务 | 默认地址 | 说明 |
 |---|---|---|
-| Web | `http://127.0.0.1:3000` | Next.js 页面、SSR、API 反向代理 |
-| API | `http://127.0.0.1:8080` | 身份、题目、提交、内容和管理接口 |
-| Judge Worker | 无监听端口 | 领取判题任务、运行沙箱、回写结果 |
-| PostgreSQL | `127.0.0.1:5432` | 业务数据、会话、判题任务和结果 |
+| Web | `127.0.0.1:3000` | Node.js 镜像壳、SSR 和 API 代理 |
+| API | `127.0.0.1:8080` | Rust Axum 业务接口 |
+| Judge | 无监听端口 | Rust worker，轮询 PostgreSQL |
+| PostgreSQL | `127.0.0.1:5432` | 主数据、会话和判题队列 |
 
-Web 不直接连接 PostgreSQL。所有业务读写都通过 `/api/v1` 进入 Rust API。
+生产环境只需通过 Caddy/Nginx 暴露 Web；API、Judge 和数据库留在本机或私网。
 
-## 2. 环境准备
+## 2. 环境要求
 
-### 2.1 推荐系统
-
-- Ubuntu 24.04 LTS x86_64。
-- 4 核 CPU、8 GB 内存起步。
-- 能运行 Linux namespace/bubblewrap 的宿主或 WSL2。
+- Ubuntu 24.04 LTS x86_64 或兼容 Linux。
+- 建议 4 核 CPU、8 GB 内存、20 GB 可用磁盘。
+- Node.js 22 LTS。
+- pnpm 10.33.0。
+- Rust stable，包含 rustfmt 和 Clippy。
 - PostgreSQL 16 或 17。
+- 判题语言工具链与 `bubblewrap`。
 
-JavaScript 和 Rust 逻辑可以在 Windows 或 macOS 开发，但判题安全与资源限制只在 Linux 验收。
+Windows 与 macOS 可用于编辑和前端测试；判题验收必须在 Linux 完成。
 
-### 2.2 Ubuntu 软件
+## 3. 使用 TUNA 镜像
 
-先将 APT 切换到清华大学 TUNA 镜像：
+脚本会先把现有 APT 源备份为 `ubuntu.sources.bak`：
 
 ```bash
-cd OpenLuogu
 sudo ./scripts/configure-ubuntu-tuna.sh
 sudo apt-get update
 ```
 
-安装基础依赖和判题工具链：
+安装编译和运行依赖：
 
 ```bash
 sudo apt-get install -y \
-  build-essential \
-  ca-certificates \
-  curl \
-  git \
-  jq \
-  pkg-config \
-  libssl-dev \
-  postgresql \
-  postgresql-contrib \
-  bubblewrap \
-  gcc \
-  g++ \
-  golang-go \
-  openjdk-21-jdk-headless \
-  python3 \
-  pypy3
+  build-essential pkg-config libssl-dev postgresql postgresql-client \
+  bubblewrap curl jq git python3 python3-pip pypy3 default-jdk golang-go
 ```
 
-### 2.3 Node.js 22
-
-使用仓库脚本从 TUNA 下载 Node.js 预编译包并校验 SHA-256：
+Node.js 22：
 
 ```bash
 sudo ./scripts/install-node-tuna.sh
-sudo ln -sfn /opt/node22/bin/node /usr/local/bin/node
-sudo ln -sfn /opt/node22/bin/npm /usr/local/bin/npm
-sudo ln -sfn /opt/node22/bin/npx /usr/local/bin/npx
-sudo ln -sfn /opt/node22/bin/corepack /usr/local/bin/corepack
+export PATH="/opt/node22/bin:$PATH"
 corepack enable
 corepack prepare pnpm@10.33.0 --activate
-node --version
-pnpm --version
 ```
 
-TUNA 当前没有 npm registry 端点，npm 包使用官方 `https://registry.npmjs.org/`。APT、Cargo、Rustup 和 Node.js 运行时继续使用 TUNA。
-
-### 2.4 Rust
+Rust：
 
 ```bash
 ./scripts/use-tuna-env.sh rustup toolchain install stable \
   --profile minimal --component rustfmt --component clippy
-./scripts/use-tuna-env.sh rustc --version
-./scripts/use-tuna-env.sh cargo --version
 ```
 
-## 3. 数据库
+若系统已有工具链，确认版本：
 
-### 3.1 创建角色和数据库
+```bash
+node --version
+pnpm --version
+rustc --version
+cargo --version
+psql --version
+bwrap --version
+```
+
+## 4. 数据库初始化
+
+进入 PostgreSQL：
 
 ```bash
 sudo -u postgres psql
 ```
 
+创建角色和数据库：
+
 ```sql
-CREATE ROLE openluogu LOGIN PASSWORD 'openluogu_dev';
+CREATE ROLE openluogu LOGIN PASSWORD 'replace-with-a-strong-password';
 CREATE DATABASE openluogu OWNER openluogu;
 \q
 ```
 
-测试连接：
+可选地只允许本机 TCP：
 
-```bash
-PGPASSWORD=openluogu_dev psql \
-  -h 127.0.0.1 -U openluogu -d openluogu \
-  -c 'select current_database(), current_user;'
+```text
+listen_addresses = '127.0.0.1'
 ```
 
-### 3.2 Migration
+连接串：
 
-Rust API 启动时会自动执行 `migrations/` 中没有应用过的 migration。不要手工修改已经部署的 migration；schema 修正必须新增文件。
-
-检查 migration：
-
-```bash
-PGPASSWORD=openluogu_dev psql \
-  -h 127.0.0.1 -U openluogu -d openluogu \
-  -c 'select version, description, success from _sqlx_migrations order by version;'
+```text
+postgres://openluogu:URL_ENCODED_PASSWORD@127.0.0.1:5432/openluogu
 ```
 
-## 4. 配置
+密码中的 `@`、`:`、`/` 等字符必须 URL 编码。
 
-复制开发配置：
-
-```bash
-cp .env.example .env
-```
-
-| 变量 | 默认值 | 说明 |
-|---|---|---|
-| `DATABASE_URL` | `postgres://openluogu:openluogu_dev@127.0.0.1:5432/openluogu` | API 与 worker 共用 |
-| `API_BIND` | `127.0.0.1:8080` | API 监听地址 |
-| `WEB_ORIGIN` | `http://127.0.0.1:3000` | CORS 允许的 Web 来源 |
-| `ADMIN_USERNAME` | `admin` | 首次启动创建的管理员用户名 |
-| `ADMIN_PASSWORD` | `OpenLuogu2026!` | 首次启动创建的管理员密码 |
-| `JUDGE_WORKER_ID` | `local-1` | 判题 worker 唯一名称 |
-| `JUDGE_POLL_MS` | `400` | 判题轮询间隔 |
-| `JUDGE_SANDBOX` | `bwrap` | 沙箱类型 |
-| `OPENLUOGU_DATA_DIR` | `/var/lib/openluogu` | 运行数据目录 |
-
-上线前至少修改：
-
-```dotenv
-ADMIN_PASSWORD=使用随机生成的高强度密码
-API_BIND=127.0.0.1:8080
-WEB_ORIGIN=https://你的域名
-```
-
-`.env` 已被 Git 忽略。不要将生产密码、数据库连接串或 Cookie 提交到仓库。
-
-## 5. 安装项目依赖
+## 5. 项目安装
 
 ```bash
 git clone https://github.com/TNTnext/OpenLuogu.git
 cd OpenLuogu
 cp .env.example .env
-pnpm install
 ```
 
-Cargo 依赖由仓库级 `.cargo/config.toml` 自动切换到 TUNA。
+编辑 `.env`：
 
-## 6. 启动开发环境
+```dotenv
+DATABASE_URL=postgres://openluogu:change-me@127.0.0.1:5432/openluogu
+API_BIND=127.0.0.1:8080
+WEB_ORIGIN=https://oj.example.com
+ADMIN_USERNAME=admin
+ADMIN_PASSWORD=change-this-before-first-start
+JUDGE_WORKER_ID=judge-1
+JUDGE_POLL_MS=400
+JUDGE_SANDBOX=bwrap
+OPENLUOGU_DATA_DIR=/var/lib/openluogu
+```
 
-需要三个终端。
+Web 额外变量：
 
-终端一，启动 API：
+| 变量 | 默认值 | 说明 |
+|---|---|---|
+| `HOST` | `0.0.0.0` | Web 绑定地址 |
+| `PORT` | `3000` | Web 端口 |
+| `OPENLUOGU_API_URL` | `http://127.0.0.1:8080` | Rust API 地址 |
+| `OPENLUOGU_WEB_BODY_LIMIT` | `2097152` | 请求体上限 |
+| `API_TIMEOUT_MS` | `8000` | Web 到 API 超时 |
+
+安装 Node 依赖：
+
+```bash
+pnpm install --frozen-lockfile
+```
+
+## 6. 启动
+
+### 开发模式
+
+终端一：
 
 ```bash
 ./scripts/use-tuna-env.sh cargo run -p openluogu-api
 ```
 
-终端二，启动判题 worker：
+终端二：
 
 ```bash
 ./scripts/use-tuna-env.sh cargo run -p openluogu-judge
 ```
 
-终端三，启动 Web：
+终端三：
 
 ```bash
 pnpm dev
 ```
 
-访问：
+打开 <http://127.0.0.1:3000>。
 
-- 首页：<http://127.0.0.1:3000>
-- 题库：<http://127.0.0.1:3000/problem/list>
-- 帮助中心：<http://127.0.0.1:3000/help>
-- API 就绪检查：<http://127.0.0.1:8080/health/ready>
+API 首次启动会：
 
-## 7. 首次验证
+1. 连接 PostgreSQL。
+2. 执行 `migrations/`。
+3. 创建原创示例题目、比赛、文章、课程和帮助文章。
+4. 按 `ADMIN_USERNAME` 与 `ADMIN_PASSWORD` 创建本地管理员。
 
-### 7.1 API 与一次真实提交
-
-```bash
-./scripts/smoke-api.sh
-```
-
-成功时输出类似：
-
-```json
-{
-  "status": "accepted",
-  "score": 100
-}
-```
-
-### 7.2 判题状态矩阵
-
-```bash
-./scripts/smoke-judge.sh
-```
-
-该脚本会依次验证：
-
-- `AC`：正确求和程序。
-- `WA`：固定输出错误答案。
-- `TLE`：超过 CPU 限制。
-- `RE`：程序主动终止。
-- `CE`：源码无法编译。
-
-### 7.3 多语言手工检查
-
-使用默认管理员登录后，对题目 `A1000` 分别提交以下语言：
-
-```text
-c11, cpp17, cpp20, rust, go,
-java17, java21, python312, pypy3, node20, node22
-```
-
-每个语言源码都应从标准输入读取两个整数并输出它们的和。若某语言失败，先确认对应工具在 worker 进程的 PATH 和沙箱挂载中可用。
-
-## 8. 页面与常用流程
-
-### 8.1 注册与登录
-
-访问 `/register` 创建普通用户，或使用 `.env` 中配置的管理员账号登录。
-
-浏览器会话使用 HttpOnly Cookie。写操作必须携带登录响应返回的 CSRF Token。API 客户端不要将浏览器 Cookie 或 CSRF Token写入日志。
-
-### 8.2 浏览题目与提交
-
-1. 打开 `/problem/list`。
-2. 使用题号、标题或难度筛选。
-3. 打开题目详情查看题面、输入输出说明和样例。
-4. 选择语言，粘贴源码并提交。
-5. 在 `/record/list` 查看状态。
-6. 打开 `/record/{id}` 查看总分、编译输出和逐测试点结果。
-
-### 8.3 评测状态
-
-| 状态 | 含义 |
-|---|---|
-| `queued` | 已进入队列 |
-| `judging` | 判题中 |
-| `accepted` | 全部测试点通过 |
-| `wrong_answer` | 输出与期望不一致 |
-| `time_limit_exceeded` | CPU 或实际运行超限 |
-| `memory_limit_exceeded` | 内存超限 |
-| `runtime_error` | 非零退出或被信号终止 |
-| `compile_error` | 编译失败 |
-| `output_limit_exceeded` | 输出超过限制 |
-| `system_error` | 判题基础设施错误 |
-
-### 8.4 帮助与工单
-
-- `/help`：查看帮助文章。
-- `/ticket`：登录后提交反馈工单。
-- `/class`：网校课程入口。
-- `/training/list`：训练题单入口。
-- `/contest/list`：比赛入口。
-- `/discuss`：讨论区。
-- `/article`：文章广场。
-
-当前内容中心以只读浏览为主，完整编辑、互动和审核流程在后续里程碑交付。
-
-### 8.5 管理后台
-
-使用管理员账号登录后，从左侧导航进入 `/admin`：
-
-1. 顶部指标卡显示注册用户、公开题目、累计提交和等待评测数量。
-2. 用户表格显示用户名、邮箱、角色、状态和注册时间。
-3. Rust API 会再次校验管理员角色；普通用户直接访问会得到 403 状态页，不能只靠隐藏按钮绕过。
-
-当前后台为只读运营概览。用户封禁、内容编辑、举报审核、人工重测和系统配置写入属于后续版本，不应在未完成前通过关闭前端校验的方式暴露。
-
-## 9. 生产构建
-
-### 9.1 构建
+### 构建检查
 
 ```bash
 pnpm build
-./scripts/use-tuna-env.sh cargo build --release -p openluogu-api -p openluogu-judge
+cargo build --release -p openluogu-api -p openluogu-judge
 ```
 
-Next.js 使用 standalone 输出。运行前将静态资源复制到 standalone 目录：
+`pnpm build` 不生成 Next.js 产物，它验证镜像壳、本地资源、SSR 入口和脚本。
+
+## 7. systemd
+
+以下示例假设项目位于 `/opt/OpenLuogu`，并使用专用运行用户。
 
 ```bash
-cd apps/web
-cp -a .next/static .next/standalone/apps/web/.next/static
-if [ -d public ]; then
-  cp -a public .next/standalone/apps/web/public
-fi
+sudo useradd --system --home /opt/OpenLuogu --shell /usr/sbin/nologin openluogu
+sudo chown -R openluogu:openluogu /opt/OpenLuogu
 ```
 
-启动 Web：
+### API
 
-```bash
-HOSTNAME=127.0.0.1 PORT=3000 \
-  node .next/standalone/apps/web/server.js
-```
-
-如果 API 不在默认地址，构建 Web 前设置：
-
-```bash
-OPENLUOGU_API_ORIGIN=http://127.0.0.1:8080 pnpm build
-```
-
-### 9.2 进程管理
-
-生产环境建议使用三个独立 systemd 服务：
-
-- `openluogu-api`
-- `openluogu-web`
-- `openluogu-judge`
-
-最低要求：
-
-- API 与 Web 绑定回环地址，由 Caddy 或 Nginx 终止 TLS。
-- Judge worker 使用独立低权限用户，不开放公网端口。
-- 配置文件权限设为 `0600`。
-- 日志交给 journald 或外部日志系统。
-- 仅 API 和 worker 能访问 PostgreSQL。
-
-示例 API 服务：
+`/etc/systemd/system/openluogu-api.service`：
 
 ```ini
 [Unit]
@@ -345,20 +201,20 @@ After=network.target postgresql.service
 [Service]
 Type=simple
 User=openluogu
-Group=openluogu
-WorkingDirectory=/opt/openluogu
-EnvironmentFile=/etc/openluogu/openluogu.env
-ExecStart=/opt/openluogu/bin/openluogu-api
+WorkingDirectory=/opt/OpenLuogu
+EnvironmentFile=/opt/OpenLuogu/.env
+ExecStart=/opt/OpenLuogu/target/release/openluogu-api
 Restart=on-failure
 RestartSec=3
 NoNewPrivileges=true
-PrivateTmp=true
 
 [Install]
 WantedBy=multi-user.target
 ```
 
-示例 Web 服务：
+### Web
+
+`/etc/systemd/system/openluogu-web.service`：
 
 ```ini
 [Unit]
@@ -368,88 +224,100 @@ After=network.target openluogu-api.service
 [Service]
 Type=simple
 User=openluogu
-Group=openluogu
-WorkingDirectory=/opt/openluogu/apps/web
-Environment=HOSTNAME=127.0.0.1
-Environment=PORT=3000
-ExecStart=/opt/node22/bin/node /opt/openluogu/apps/web/.next/standalone/apps/web/server.js
+WorkingDirectory=/opt/OpenLuogu/apps/web
+EnvironmentFile=/opt/OpenLuogu/.env
+Environment=PATH=/opt/node22/bin:/usr/local/bin:/usr/bin:/bin
+ExecStart=/opt/node22/bin/node src/server.mjs
 Restart=on-failure
 RestartSec=3
 NoNewPrivileges=true
-PrivateTmp=true
 
 [Install]
 WantedBy=multi-user.target
 ```
 
-Judge worker 的环境文件必须包含 API 使用的同一个 `DATABASE_URL`。判题权限和宿主隔离应按 [PRD](PRD.md) 的安全要求单独加固。
+### Judge
 
-## 10. 备份与升级
+`/etc/systemd/system/openluogu-judge.service`：
 
-### 10.1 备份
+```ini
+[Unit]
+Description=OpenLuogu Judge
+After=network.target postgresql.service
 
-至少备份：
+[Service]
+Type=simple
+User=openluogu
+WorkingDirectory=/opt/OpenLuogu
+EnvironmentFile=/opt/OpenLuogu/.env
+ExecStart=/opt/OpenLuogu/target/release/openluogu-judge
+Restart=on-failure
+RestartSec=3
+NoNewPrivileges=true
 
-```bash
-pg_dump --format=custom --file=openluogu.dump "$DATABASE_URL"
-tar -C /var/lib -czf openluogu-data.tar.gz openluogu
+[Install]
+WantedBy=multi-user.target
 ```
 
-备份文件可能包含用户代码、邮箱和测试数据，必须加密并限制访问。
-
-### 10.2 升级
-
-1. 备份数据库和数据目录。
-2. 拉取新版本。
-3. 执行 `pnpm install` 和 release 构建。
-4. 先停止 Web 和 Judge，再重启 API 以应用 migration。
-5. 重启 Judge 和 Web。
-6. 运行 `smoke-api.sh`、`smoke-judge.sh` 和关键页面检查。
-
-数据库 migration 只追加。破坏性 schema 变更必须通过新主版本和迁移计划完成。
-
-## 11. 常见问题
-
-### API 无法连接数据库
-
-检查：
+启动：
 
 ```bash
-ss -ltnp | grep 5432
-PGPASSWORD=openluogu_dev psql -h 127.0.0.1 -U openluogu -d openluogu -c '\dt'
+sudo systemctl daemon-reload
+sudo systemctl enable --now openluogu-api openluogu-web openluogu-judge
+sudo systemctl status openluogu-api openluogu-web openluogu-judge
 ```
 
-### Web 显示“API 尚未连接”
+## 8. Caddy 反向代理
 
-确认 API 正在运行，并直接访问：
+```caddyfile
+oj.example.com {
+    encode zstd gzip
+    reverse_proxy 127.0.0.1:3000
 
-```bash
-curl http://127.0.0.1:8080/health/ready
+    header {
+        Strict-Transport-Security "max-age=31536000; includeSubDomains"
+        -Server
+    }
+}
 ```
 
-### 提交一直是 queued
+浏览器统一访问 Web。Web 会将 `/api/v1/*` 转发给 Rust API。
 
-检查 judge worker：
+如果直接暴露 API 子域，必须单独配置 TLS、CORS 和限流；默认不建议这样做。
 
-```bash
-ps -eo pid,args | grep openluogu-judge
-journalctl -u openluogu-judge -n 100 --no-pager
+## 9. 首次登录
+
+打开：
+
+```text
+https://oj.example.com/login
 ```
 
-同时确认 `judge_tasks` 中存在 pending 任务，Worker ID 没有重复占用异常租约。
+使用 `.env` 中的管理员账号。登录后侧栏出现“管理后台”。
 
-### 判题提示 bubblewrap 不可用
+上线前检查：
 
-```bash
-command -v bwrap
-bwrap --ro-bind / / --dev /dev --proc /proc true
-```
+- 修改默认管理员密码。
+- 确认访客访问 `/admin` 返回 403。
+- 确认 Cookie 在 HTTPS 下带 `Secure`。当前版本如需强制 Secure，应在前置代理与 API
+  配置层落实并在发布环境复验。
+- 将示例内容替换为自有内容。
+- 关闭不需要的公开注册能力（后续配置项）。
 
-WSL 或受限宿主可能关闭 user namespace。应在支持所需 namespace 的 Linux 环境运行判题。
+## 10. 多语言判题
 
-### 编译器找不到
+支持：
 
-运行：
+- C11
+- C++17 / C++20
+- Rust
+- Go
+- Java 17 / 21
+- Python 3.12
+- PyPy3
+- Node.js 20 / 22
+
+验证工具链：
 
 ```bash
 gcc --version
@@ -462,31 +330,194 @@ pypy3 --version
 node --version
 ```
 
-确认 worker 进程继承的 PATH 与登录 shell 一致。
+运行状态矩阵：
 
-### pnpm 在 `/mnt/c` 上出现权限问题
+```bash
+./scripts/smoke-api.sh
+./scripts/smoke-judge.sh
+```
 
-WSL 挂载的 NTFS 目录对文件权限和 inode 支持有限。可以把依赖目录放到 Linux 文件系统，再通过 bind mount 或 workspace 配置接入。不要把临时挂载目录提交到仓库。
+预期最后显示：
 
-## 12. 安全清单
+```text
+judge status matrix passed
+```
 
-公开部署前逐项确认：
+判题 worker 使用临时目录和 bubblewrap。生产环境必须进一步限制 worker 的文件权限，
+并使用独立低权限账号。
 
-- [ ] 已修改默认管理员密码。
-- [ ] `.env`、数据库备份和日志不在 Git 中。
-- [ ] API 和 Web 通过 TLS 反向代理访问。
-- [ ] API 不直接暴露 PostgreSQL。
-- [ ] Judge worker 使用独立低权限用户。
-- [ ] 判题启用了网络隔离、资源限制和临时目录清理。
-- [ ] 注册、登录、提交和工单具备限流。
-- [ ] 管理员操作写入审计日志。
-- [ ] 已设置数据库、上传目录和配置的备份计划。
-- [ ] 已运行依赖许可证与 SBOM 检查。
+## 11. 管理员操作
 
-## 13. 获取帮助
+v0.1 管理后台提供：
 
-- 功能问题：查阅 [帮助中心文档](PRD.md) 或提交 GitHub Issue。
-- 安全漏洞：按照 [SECURITY.md](../SECURITY.md) 私下报告。
-- 开发贡献：阅读 [CONTRIBUTING.md](../CONTRIBUTING.md)。
+- 用户、题目、提交和工单概览。
+- 最近用户列表。
 
-OpenLuogu 使用 [MIT License](../LICENSE) 开源。
+完整内容编辑、审核、封禁、重测、比赛和系统配置属于后续里程碑。
+任何新增管理接口都必须在 Rust API 校验角色并写审计日志。
+
+## 12. 内容与素材
+
+- 示例数据为 OpenLuogu 自建内容。
+- 不复制真实平台用户头像、文章、题面和题解。
+- 新图片、字体或样式必须记录来源和许可证。
+- 导入前端资源清单见：
+
+```text
+apps/web/mirror/provenance.json
+```
+
+如果需要重新导入原始镜像，先阅读 `apps/web/scripts/import-mirror.mjs`。
+导入脚本会清理脚本、CSRF、移动导航和旧域名；执行后应重新运行全部检查。
+
+## 13. 备份与恢复
+
+### 数据库备份
+
+```bash
+pg_dump \
+  --format=custom \
+  --file="/secure/backup/openluogu-$(date +%F-%H%M).dump" \
+  "$DATABASE_URL"
+```
+
+### 恢复
+
+先创建空数据库：
+
+```bash
+pg_restore --clean --if-exists --no-owner \
+  --dbname="$DATABASE_URL" /secure/backup/openluogu.dump
+```
+
+### 文件
+
+当前默认数据主要在 PostgreSQL。若后续启用上传、对象存储或测试数据目录，
+必须同时备份 `OPENLUOGU_DATA_DIR` 并验证哈希。
+
+建议：
+
+- 每日自动备份。
+- 备份加密并存储在不同主机。
+- 定期在隔离环境恢复。
+- 每次升级前创建数据库快照。
+
+## 14. 升级
+
+```bash
+git fetch origin
+git switch main
+git pull --ff-only
+pnpm install --frozen-lockfile
+pnpm build
+cargo build --release -p openluogu-api -p openluogu-judge
+sudo systemctl restart openluogu-api openluogu-web openluogu-judge
+```
+
+API 启动时自动执行未应用 migration。正式环境应在停写窗口先备份，再升级，
+并在新版本验证健康检查与判题烟测。
+
+### migration 规则
+
+- 已部署 migration 不改写。
+- 新修正通过新的 migration 完成。
+- 发布前在空库和上一版本备份上各执行一次。
+
+## 15. 监控与日志
+
+```bash
+sudo journalctl -u openluogu-api -f
+sudo journalctl -u openluogu-web -f
+sudo journalctl -u openluogu-judge -f
+```
+
+健康检查：
+
+```bash
+curl -fsS http://127.0.0.1:8080/health/live
+curl -fsS http://127.0.0.1:8080/health/ready
+```
+
+关注：
+
+- API 5xx、超时和数据库连接失败。
+- Judge 队列 pending 深度与 running 租约。
+- migration 失败。
+- 磁盘空间与 PostgreSQL 连接数。
+- 登录失败和 403/429 增长。
+
+## 16. 安全加固
+
+上线前至少完成：
+
+- 修改默认密码和数据库密码。
+- API 与数据库只监听回环或私网。
+- 使用 HTTPS 和 HSTS。
+- Judge 使用独立低权限用户。
+- 配置主机防火墙。
+- 限制 SSH 来源与密码登录。
+- 启用自动安全更新。
+- 将 `.env` 权限设为 `600`。
+- 检查 `git status` 无敏感文件。
+- 对日志、数据库备份和运行目录设置最小权限。
+
+当前版本尚未实现内建双因子认证、完整限流和支付，不能把这些能力写成已交付。
+
+## 17. 故障排查
+
+### Web 返回 502/504
+
+```bash
+curl -v http://127.0.0.1:8080/health/ready
+sudo systemctl status openluogu-api
+sudo journalctl -u openluogu-api -n 100
+```
+
+### 提交一直 queued
+
+```bash
+sudo systemctl status openluogu-judge
+sudo journalctl -u openluogu-judge -n 100
+psql "$DATABASE_URL" -c \
+  "select status, count(*) from judge_tasks group by status;"
+```
+
+### TLE/RE/CE 状态异常
+
+```bash
+./scripts/smoke-judge.sh
+bwrap --version
+```
+
+确认 worker 用户可执行对应语言工具链，且系统未禁止 user namespace。
+
+### 登录后 CSRF 失败
+
+- 确认浏览器与 API 使用同一站点。
+- 确认前置代理没有删除 Cookie 或 `x-csrf-token`。
+- 清除旧会话后重新登录。
+- 确认系统时间准确。
+
+### 管理后台 403
+
+普通用户访问 `/admin` 返回 403 是预期行为。确认数据库用户 `role` 为 `admin`，
+并重新登录刷新会话上下文。
+
+### 页面样式或图片 404
+
+```bash
+pnpm --filter @openluogu/web build
+```
+
+检查 `apps/web/mirror/manifest.json`、`assets/` 和 `provenance.json` 是否完整。
+
+## 18. 卸载
+
+先停止服务并备份数据库：
+
+```bash
+sudo systemctl disable --now openluogu-api openluogu-web openluogu-judge
+pg_dump --format=custom --file=/secure/backup/openluogu-final.dump "$DATABASE_URL"
+```
+
+在确认备份可恢复后再删除数据库角色、数据库和 `/opt/OpenLuogu`。

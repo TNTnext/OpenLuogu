@@ -9,12 +9,6 @@
       "license": "MIT"
     },
     {
-      "path": "docs/assets/openluogu-preview-mobile.png",
-      "type": "screenshot",
-      "source": "Generated from the local OpenLuogu web application",
-      "license": "MIT"
-    },
-    {
       "path": "docs/assets/openluogu-preview-problem.png",
       "type": "screenshot",
       "source": "Generated from the local OpenLuogu web application",
@@ -31,5 +25,11 @@
     "path": "fixtures/reference-frontend/",
     "tracked": false,
     "reason": "Local visual analysis snapshot; contains third-party pages, scripts and content that are not redistributed."
+  },
+  "importedFrontendReference": {
+    "path": "apps/web/mirror/",
+    "tracked": true,
+    "manifest": "apps/web/mirror/provenance.json",
+    "reason": "The user-supplied desktop shell and local assets are used as the frontend baseline. Imported material keeps its upstream provenance and is not relicensed by the project MIT license."
   }
 }

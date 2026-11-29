@@ -106,6 +106,28 @@ fn init_tracing() {
 
 async fn claim_task(pool: &PgPool, worker_id: &str) -> Result<Option<JudgeJob>> {
     let mut transaction = pool.begin().await?;
+    sqlx::query(
+        r#"
+        WITH expired AS (
+          UPDATE judge_tasks
+          SET status = 'pending',
+              worker_id = NULL,
+              lease_until = NULL,
+              available_at = now(),
+              updated_at = now()
+          WHERE status = 'running'
+            AND lease_until IS NOT NULL
+            AND lease_until < now()
+          RETURNING submission_id
+        )
+        UPDATE submissions
+        SET status = 'queued'
+        WHERE id IN (SELECT submission_id FROM expired)
+          AND status = 'judging'
+        "#,
+    )
+    .execute(&mut *transaction)
+    .await?;
     let row = sqlx::query(
         r#"
         SELECT
@@ -392,10 +414,12 @@ async fn run_case(
 
     let signal = status.and_then(|status| status.signal());
     let status_code = if timed_out
-        || matches!(signal, Some(libc::SIGXCPU | libc::SIGKILL))
+        || matches!(signal, Some(libc::SIGXCPU))
         || (!status.is_some_and(|status| status.success()) && elapsed >= job.time_limit_ms.max(1))
     {
         "time_limit_exceeded"
+    } else if matches!(signal, Some(libc::SIGKILL)) {
+        "memory_limit_exceeded"
     } else if !status.is_some_and(|status| status.success()) {
         "runtime_error"
     } else if output.truncated {
@@ -416,7 +440,11 @@ async fn run_case(
     Ok(RunResult {
         status: status_code,
         time_ms: elapsed,
-        memory_kb: 0,
+        memory_kb: if status_code == "memory_limit_exceeded" {
+            job.memory_limit_mb.saturating_mul(1024)
+        } else {
+            0
+        },
         points: if status_code == "accepted" {
             case.points
         } else {

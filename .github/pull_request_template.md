@@ -22,4 +22,4 @@ Describe the behavior changed by this pull request.
 
 ## Screenshots
 
-Add desktop and mobile screenshots for UI changes.
+Add desktop screenshots (1440×900) for UI changes. Mobile screenshots are not required.

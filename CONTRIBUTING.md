@@ -52,7 +52,7 @@ pnpm build
 ./scripts/smoke-judge.sh
 ```
 
-UI 改动应附桌面和移动端截图。涉及登录、权限、提交、支付、管理操作或隐藏测试数据时，必须写明安全影响。
+UI 改动应附桌面截图。涉及登录、权限、提交、支付、管理操作或隐藏测试数据时，必须写明安全影响。
 
 ## 代码要求
 
@@ -72,7 +72,8 @@ UI 改动应附桌面和移动端截图。涉及登录、权限、提交、支�
 - 表单具备 label、键盘操作、错误和禁用状态。
 - 状态不能只依赖颜色表达。
 - Markdown 必须经过统一 sanitizer。
-- 新页面需要覆盖 loading、empty、error 和移动端。
+- 新页面需要覆盖 loading、empty、error 和未登录状态。
+- 继续复用 `apps/web/mirror/` 的桌面壳与视觉，不引入 Next.js/React 重写。
 
 ### Judge
 

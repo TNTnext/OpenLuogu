@@ -25,6 +25,7 @@ csrf_token="$(printf '%s' "$login_response" | jq -er '.csrfToken')"
 submit() {
   language="$1"
   source_code="$2"
+  idempotency_key="$(cat /proc/sys/kernel/random/uuid)"
   payload="$(jq -n \
     --arg language "$language" \
     --arg sourceCode "$source_code" \
@@ -33,6 +34,7 @@ submit() {
     -b "$cookie_jar" \
     -H "content-type: application/json" \
     -H "x-csrf-token: ${csrf_token}" \
+    -H "idempotency-key: ${idempotency_key}" \
     --data-binary @- \
     "${api_base}/api/v1/problems/A1000/submissions")"
   printf '%s' "$response" | jq -er '.id'

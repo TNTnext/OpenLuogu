@@ -1,0 +1,359 @@
+{
+  "project": "OpenLuogu",
+  "generatedAt": "2026-11-29T11:34:51.717Z",
+  "sourceArchive": "luogu-mirror-20261129.zip",
+  "scope": "Desktop shell, styles, fonts and background assets used to preserve the supplied frontend's visual system. Captured account data, page bodies, scripts, CSRF tokens and mobile navigation were removed.",
+  "licensing": "The MIT license covers project-owned code and original OpenLuogu assets. Imported reference assets retain their upstream provenance and are not relicensed by MIT.",
+  "pages": [
+    {
+      "route": "@shell/home",
+      "sourceRoute": "/",
+      "sourcePage": "site/index.html",
+      "output": "site/shells/home.html"
+    },
+    {
+      "route": "@shell/problem-list",
+      "sourceRoute": "/problem/list",
+      "sourcePage": "site/problem/list.html",
+      "output": "site/shells/problem-list.html"
+    },
+    {
+      "route": "@shell/problem-detail",
+      "sourceRoute": "/problem/P1001",
+      "sourcePage": "site/problem/P1001.html",
+      "output": "site/shells/problem-detail.html"
+    },
+    {
+      "route": "@shell/contest-list",
+      "sourceRoute": "/contest/list",
+      "sourcePage": "site/contest/list.html",
+      "output": "site/shells/contest-list.html"
+    },
+    {
+      "route": "@shell/contest-detail",
+      "sourceRoute": "/contest/1",
+      "sourcePage": "site/contest/1.html",
+      "output": "site/shells/contest-detail.html"
+    },
+    {
+      "route": "@shell/discussion-list",
+      "sourceRoute": "/discuss",
+      "sourcePage": "site/discuss.html",
+      "output": "site/shells/discussion-list.html"
+    },
+    {
+      "route": "@shell/discussion-detail",
+      "sourceRoute": "/discuss/1025406",
+      "sourcePage": "site/discuss/1025406.html",
+      "output": "site/shells/discussion-detail.html"
+    },
+    {
+      "route": "@shell/article-list",
+      "sourceRoute": "/article",
+      "sourcePage": "site/article.html",
+      "output": "site/shells/article-list.html"
+    },
+    {
+      "route": "@shell/article-detail",
+      "sourceRoute": "/article/collection/209",
+      "sourcePage": "site/article/collection/209.html",
+      "output": "site/shells/article-detail.html"
+    },
+    {
+      "route": "@shell/training-list",
+      "sourceRoute": "/training/list",
+      "sourcePage": "site/training/list.html",
+      "output": "site/shells/training-list.html"
+    },
+    {
+      "route": "@shell/record-list",
+      "sourceRoute": "/record/list",
+      "sourcePage": "site/record/list.html",
+      "output": "site/shells/record-list.html"
+    },
+    {
+      "route": "@shell/class",
+      "sourceRoute": "class.luogu.com.cn/",
+      "sourcePage": "site/@class.luogu.com.cn/.html",
+      "output": "site/shells/class.html"
+    },
+    {
+      "route": "@shell/help",
+      "sourceRoute": "help.luogu.com.cn/",
+      "sourcePage": "site/@help.luogu.com.cn/.html",
+      "output": "site/shells/help.html"
+    },
+    {
+      "route": "@shell/ticket",
+      "sourceRoute": "/ticket",
+      "sourcePage": "site/ticket.html",
+      "output": "site/shells/ticket.html"
+    }
+  ],
+  "assets": [
+    {
+      "output": "assets/0208769a91f347aeec7270f68cee920cfe0214dc.png",
+      "originalPath": "assets/0208769a91f347aeec7270f68cee920cfe0214dc.png",
+      "sourceUrl": "https://ipic.luogu.com.cn/yugu26a/banner.png",
+      "sha256": "cc5dc87b3b30adba16c56dfb784750af33d4efb03a4f94717e6e1a90c5a6caad"
+    },
+    {
+      "output": "assets/0baedfee92e9bb480982d3ae9cf21b1b4e1dad80.css",
+      "originalPath": "assets/0baedfee92e9bb480982d3ae9cf21b1b4e1dad80.css",
+      "sourceUrl": "https://fecdn.luogu.com.cn/columba/MOD9880~2cc4b4fc02f91145.css",
+      "sha256": "290ba1e4277e1b794fd4f151328ba8026a080a6bd3dd964d9d9e9f9837322152"
+    },
+    {
+      "output": "assets/0e8ab28bf208376b82b04010819f84d3d2b2f4b7.css",
+      "originalPath": "assets/0e8ab28bf208376b82b04010819f84d3d2b2f4b7.css",
+      "sourceUrl": "https://fecdn.luogu.com.cn/columba/loader.20261127-2387.css",
+      "sha256": "a166beed87009f4ef4b9ef04b308ba19d57e426f269f45f8b8ad8c1f97207409"
+    },
+    {
+      "output": "assets/0ed8e24a3ad982f29d940ac24bfccc7b1193521d.css",
+      "originalPath": "assets/0ed8e24a3ad982f29d940ac24bfccc7b1193521d.css",
+      "sourceUrl": "https://fecdn.luogu.com.cn/columba/MOD4225~edac7f478fdb2d21.css",
+      "sha256": "495a7b8b3dfeefe50b1e1e51b39ab90439416a3e55e7bc91ee7f9589e91e7fc7"
+    },
+    {
+      "output": "assets/12d321b32d84000d8e109646cbe45209dbed566d.css",
+      "originalPath": "assets/12d321b32d84000d8e109646cbe45209dbed566d.css",
+      "sourceUrl": "https://cdn.luogu.com.cn/css/katex.min.css",
+      "sha256": "3ecb8e5e953869bf57d6200fdf49426b8cb97bf8b6dbd8bb462329c7794f401a"
+    },
+    {
+      "output": "assets/1394e001d0d3e9dc8d3bc4a8ad3928b69307ba1b.css",
+      "originalPath": "assets/1394e001d0d3e9dc8d3bc4a8ad3928b69307ba1b.css",
+      "sourceUrl": "https://fecdn.luogu.com.cn/columba/cskt~5a8bb59136edac21.css",
+      "sha256": "ddb0e579eb12aa4d6fc60a667d6df7d61dfbfa554a2f62120b3a6f7154354ecd"
+    },
+    {
+      "output": "assets/1490cff3c0f9a83a3ed333514cd43847af480638.css",
+      "originalPath": "assets/1490cff3c0f9a83a3ed333514cd43847af480638.css",
+      "sourceUrl": "https://help.luogu.com.cn/assets/css/styles.00e0fa2d.css",
+      "sha256": "fddf8bfdf33ddc2f212128afe4b2456b64767cf9abe267906e7f1ec55bba3d93"
+    },
+    {
+      "output": "assets/1793c7970fd8a2228e729a4f972e8aa28309892b.png",
+      "originalPath": "assets/1793c7970fd8a2228e729a4f972e8aa28309892b.png",
+      "sourceUrl": "https://ipic.luogu.com.cn/yugu24a/banner-jinjie.png",
+      "sha256": "fe851fd339775195b1e37891363443123d7affa6fe5568db2364fcb8af0e7cbb"
+    },
+    {
+      "output": "assets/1a6ad0114d0b7e53d29619fb7a9f030796fd5201.webp",
+      "originalPath": "assets/1a6ad0114d0b7e53d29619fb7a9f030796fd5201.webp",
+      "sourceUrl": "https://cdn.luogu.com.cn/images/bg/fe/luogu4-bg-l.jpg",
+      "sha256": "ebb128677762ff0f3cea2df7937e7d937084403c4a318e98e7e77a40678e9ba6"
+    },
+    {
+      "output": "assets/270c5ce879ffa2b5c11c9933bde1fb5a95d19d2a.css",
+      "originalPath": "assets/270c5ce879ffa2b5c11c9933bde1fb5a95d19d2a.css",
+      "sourceUrl": "https://fecdn.luogu.com.cn/columba/MOD4305~b0d9102976259b95.css",
+      "sha256": "bb8a256f2a0c1a0b30316b93f5aa65a2bb31d11feece2f04cb897571941cea8d"
+    },
+    {
+      "output": "assets/300120f62e567a2574c585df5ba6b689f15c71d2.css",
+      "originalPath": "assets/300120f62e567a2574c585df5ba6b689f15c71d2.css",
+      "sourceUrl": "https://fecdn.luogu.com.cn/columba/MOD9640~d88d03ca4d59e25b.css",
+      "sha256": "ff7b54c793e2b3fcc096c06625e6a201d814845f66d3868dd37b9d637fed6d0f"
+    },
+    {
+      "output": "assets/3067d1dac588add1f16e769a6f4ecfc4e2270bb2.css",
+      "originalPath": "assets/3067d1dac588add1f16e769a6f4ecfc4e2270bb2.css",
+      "sourceUrl": "https://cdn.luogu.com.cn/css/highlight_tomorrow.css",
+      "sha256": "d5f818197ce362a8740207cafc4e8fd9ee9874744d2e504e015d6d87a60dbe90"
+    },
+    {
+      "output": "assets/37165a331489176886e40027aebb32e015cc7cb8.css",
+      "originalPath": "assets/37165a331489176886e40027aebb32e015cc7cb8.css",
+      "sourceUrl": "https://fecdn.luogu.com.cn/columba/oldfe.20261012-2301.css",
+      "sha256": "e94605eb67b35da50bb2a8a2d7a6f813595f72e59f96bf820fd8953c7440f6d8"
+    },
+    {
+      "output": "assets/386ab19eaf86425958db91dd49abb0d07d16b9e1.css",
+      "originalPath": "assets/386ab19eaf86425958db91dd49abb0d07d16b9e1.css",
+      "sourceUrl": "https://fecdn.luogu.com.cn/yugu/module.12.a0cba0cf7b6665a4428e.css",
+      "sha256": "4724a13320efc77a6fafd110fc5f92d802becbc7f530dbba3bd3e9ee030c50e5"
+    },
+    {
+      "output": "assets/38bd14132fb46643c6ac1c8bff031bdae89c3b68.png",
+      "originalPath": "assets/38bd14132fb46643c6ac1c8bff031bdae89c3b68.png",
+      "sourceUrl": "https://ipic.luogu.com.cn/yugu23n/cs/banner.png",
+      "sha256": "68df6d97a8768984c22e2cd1aab0f58020ed8a81d249c1292aa140693432630e"
+    },
+    {
+      "output": "assets/3ddf1294b064b036980b66ebe2650182613e4ad5.css",
+      "originalPath": "assets/3ddf1294b064b036980b66ebe2650182613e4ad5.css",
+      "sourceUrl": "https://fecdn.luogu.com.cn/columba/MOD2064~07d2729828de55bf.css",
+      "sha256": "e708caa1b41389cff476d9614d309b1e6bc20b5a335bd56de2978788dd4cdce5"
+    },
+    {
+      "output": "assets/4006ee16a560c036698b9a0de31d032d3173b5ed.png",
+      "originalPath": "assets/4006ee16a560c036698b9a0de31d032d3173b5ed.png",
+      "sourceUrl": "https://ipic.luogu.com.cn/courseicon/xly2023rmA.png",
+      "sha256": "5d3c8824b9f86434cb4798481918cd277ce9a53a3a79669aa446992fb950ef33"
+    },
+    {
+      "output": "assets/40713a450893a82c870846be4bf581d3f5d2e413.css",
+      "originalPath": "assets/40713a450893a82c870846be4bf581d3f5d2e413.css",
+      "sourceUrl": "https://cdn.luogu.com.cn/css/luogu3.css?ver=20190102",
+      "sha256": "31764c0b82293ea5d3364a2d37ce04eeb5bb20da7f82ff40619e5a887dd749de"
+    },
+    {
+      "output": "assets/4a4c5c951f13315db6bfce35269837aff4a8d371.css",
+      "originalPath": "assets/4a4c5c951f13315db6bfce35269837aff4a8d371.css",
+      "sourceUrl": "https://fecdn.luogu.com.cn/columba/MOD9922~950d286a5dff13c7.css",
+      "sha256": "982000b72259e126700bb91f4d6c8ee71e061c425ff3034bdc51396115e66d21"
+    },
+    {
+      "output": "assets/4be500744596a95036ca509960ee1e6af9a8a294.png",
+      "originalPath": "assets/4be500744596a95036ca509960ee1e6af9a8a294.png",
+      "sourceUrl": "https://cdn.luogu.com.cn/upload/image_hosting/g66ucpfa.png",
+      "sha256": "76d4bbc8eb75aaf0e6d811eaf98404d4de4fd63fa1e6ba01e9ca18d37e81dff2"
+    },
+    {
+      "output": "assets/4f888f3a1830d346dec4d2d45db9eb55f40174eb.png",
+      "originalPath": "assets/4f888f3a1830d346dec4d2d45db9eb55f40174eb.png",
+      "sourceUrl": "https://ipic.luogu.com.cn/courseicon/yugu23rmB.png",
+      "sha256": "c148cab482488db81dd22976a16b88e7d62e9375fce5fd8f73abb93f231d185d"
+    },
+    {
+      "output": "assets/66f5aa6bd654d30271ccc6b4099b5f3f4bc3407b.webp",
+      "originalPath": "assets/66f5aa6bd654d30271ccc6b4099b5f3f4bc3407b.webp",
+      "sourceUrl": "https://cdn.luogu.com.cn/upload/image_hosting/yidahqeq.png",
+      "sha256": "5b2c0904897044d850adf6a69cc8053a1fef6fa9f703f5b0a12c74e6753bf617"
+    },
+    {
+      "output": "assets/6ba2550e9a2db5ff0885a82ec6333fe1fd289555.css",
+      "originalPath": "assets/6ba2550e9a2db5ff0885a82ec6333fe1fd289555.css",
+      "sourceUrl": "https://fecdn.luogu.com.cn/columba/MOD7350~091031b566c36ebb.css",
+      "sha256": "2ea02b82ec964c69daee22f20cbd6b146ef5f5fc8d22e59e9f2308af33354739"
+    },
+    {
+      "output": "assets/742d28c9d80e4d234248fbc7e1bca63a2238738d.png",
+      "originalPath": "assets/742d28c9d80e4d234248fbc7e1bca63a2238738d.png",
+      "sourceUrl": "https://ipic.luogu.com.cn/yugu24n/ap/cs-banner.png",
+      "sha256": "6521ad9d7c310f122254507f4fce807698ce19c0f5e81ca242ca97c268edf772"
+    },
+    {
+      "output": "assets/762c4f0fe279d6f58f937451093cb203ee0c4927.png",
+      "originalPath": "assets/762c4f0fe279d6f58f937451093cb203ee0c4927.png",
+      "sourceUrl": "https://help.luogu.com.cn/img/logo.png",
+      "sha256": "ee0ad64095e89186b227db86ea0003e4ffeb1cbc8ae166e25234857cc1c272b7"
+    },
+    {
+      "output": "assets/7719660308791f1dd9bf67ffba9605c421531ccf.css",
+      "originalPath": "assets/7719660308791f1dd9bf67ffba9605c421531ccf.css",
+      "sourceUrl": "https://fecdn.luogu.com.cn/columba/lticket.20261127-2387.css",
+      "sha256": "8cecb3cc93f5d2e286b4b2ae6bb7071ab247dc3063e9e4ac4067721493290d8a"
+    },
+    {
+      "output": "assets/774afaad0d155c6e9ad48e5e353ae5985f96dc22.css",
+      "originalPath": "assets/774afaad0d155c6e9ad48e5e353ae5985f96dc22.css",
+      "sourceUrl": "https://fecdn.luogu.com.cn/columba/MOD5854~64b1061791041fc2.css",
+      "sha256": "c0e711fc2daa567973b95887da83d955610645bba66da6c545c517ad2d45da9c"
+    },
+    {
+      "output": "assets/7ace90172dec1935fd09f771d20b893132b6c695.css",
+      "originalPath": "assets/7ace90172dec1935fd09f771d20b893132b6c695.css",
+      "sourceUrl": "https://cdn.luogu.com.cn/markdown-palettes/markdown-palettes.css?ver=20190219",
+      "sha256": "5ec8fd741a132c1a27d48bd0999839acf54dd2787a5c2d7fdb98ee39cdbd3c02"
+    },
+    {
+      "output": "assets/7c3db4bf58edd33d464a0261747e6e9fe2d08c3e.png",
+      "originalPath": "assets/7c3db4bf58edd33d464a0261747e6e9fe2d08c3e.png",
+      "sourceUrl": "https://ipic.luogu.com.cn/courseicon/xly2023rmB.png",
+      "sha256": "c1c71f09a704f1636b0c0c3a7321832e449833ec231ab46abef2d02110f12c78"
+    },
+    {
+      "output": "assets/8048e133e2d27611a3b7581e3222952275b881a8.png",
+      "originalPath": "assets/8048e133e2d27611a3b7581e3222952275b881a8.png",
+      "sourceUrl": "https://ipic.luogu.com.cn/yugu24s/banner_all.png",
+      "sha256": "3b89516f1d1eba2c93ae721b9e088a5dd42b1da10dc948a009a6e8a2eabac8ad"
+    },
+    {
+      "output": "assets/86932dd5efc5e0de713f6659a0c79e7ee94d792c.webp",
+      "originalPath": "assets/86932dd5efc5e0de713f6659a0c79e7ee94d792c.webp",
+      "sourceUrl": "https://cdn.luogu.com.cn/upload/image_hosting/v70qsqm4.png",
+      "sha256": "502293d64d92dc29c50a32b85710c6c9ee10d27d166a06e8bfa6dc842fb6907f"
+    },
+    {
+      "output": "assets/951fd69dbd6c06ae51af57773f67d9a95226f106.png",
+      "originalPath": "assets/951fd69dbd6c06ae51af57773f67d9a95226f106.png",
+      "sourceUrl": "https://cdn.luogu.com.cn/upload/image_hosting/xfy3onys.png",
+      "sha256": "46f0cfd33bfe4d67f5296d5f3341954d55d1902932ab014f45509cfaba5cfa1f"
+    },
+    {
+      "output": "assets/9797587b9a2afd7045efcbd3d0b1db7616d4eadc.jpg",
+      "originalPath": "assets/9797587b9a2afd7045efcbd3d0b1db7616d4eadc.jpg",
+      "sourceUrl": "https://fecdn.luogu.com.cn/yugu/WeChatOfficialAccounts.jpg?fa78e36514c3a139cd0090eafebb7359",
+      "sha256": "f7818286ebe92e5b2f2fb2577cd171fe90e390b75ece5e0705e3034513636457"
+    },
+    {
+      "output": "assets/9b7a8fcaa4634a7d52d32ce8cee6a14746c18191.png",
+      "originalPath": "assets/9b7a8fcaa4634a7d52d32ce8cee6a14746c18191.png",
+      "sourceUrl": "https://ipic.luogu.com.cn/courseicon/yugu23rmA.png",
+      "sha256": "b78b22120ab7abc363dd61275ce3583cade8bf4d8599df95419e728ce4d0f1f9"
+    },
+    {
+      "output": "assets/9bbb9d1639f3187561597712203136dc4f6942d4.css",
+      "originalPath": "assets/9bbb9d1639f3187561597712203136dc4f6942d4.css",
+      "sourceUrl": "https://fecdn.luogu.com.cn/columba/MOD5399~4cca15cce60a0de0.css",
+      "sha256": "2e40d3bb3cb230c03a5c99e600599acaa95ebb8af05264f6af826ec3fc1d8df7"
+    },
+    {
+      "output": "assets/a4434c80b9346c1593675a6991bcc0a701b0bcb1.webp",
+      "originalPath": "assets/a4434c80b9346c1593675a6991bcc0a701b0bcb1.webp",
+      "sourceUrl": "https://cdn.luogu.com.cn/upload/image_hosting/njc7dlng.png",
+      "sha256": "3fe1900bc9ac03870175838f6cc30f2e8f4fd9e7844ecc2e9ac13c2e6e2331ff"
+    },
+    {
+      "output": "assets/a74ace89940344a7cf66dfffdd470bff500fad10.svg",
+      "originalPath": "assets/a74ace89940344a7cf66dfffdd470bff500fad10.svg",
+      "sourceUrl": "https://fecdn.luogu.com.cn/yugu/course-level.svg?b1265f3785fd3ca622fe59d392542b6f",
+      "sha256": "2e473382d4b90c2ce1dbcfd2a8967fd9d25c3ed61d540986cd014cc5059f1f1f"
+    },
+    {
+      "output": "assets/a765c0770e68348896b2fe2975867ed9692cdb89.svg",
+      "originalPath": "assets/a765c0770e68348896b2fe2975867ed9692cdb89.svg",
+      "sourceUrl": "https://fecdn.luogu.com.cn/columba/static.325908fec383795b.logo-single-color.svg",
+      "sha256": "570c8534df5c94964254645596914dbfbe5edb7e3182643be5d14504b4fe6f96"
+    },
+    {
+      "output": "assets/aa4f361b36724a4cec07946c75d32fdd283b057a.css",
+      "originalPath": "assets/aa4f361b36724a4cec07946c75d32fdd283b057a.css",
+      "sourceUrl": "https://cdn.luogu.com.cn/css/amazeui.min.css",
+      "sha256": "0611b02b3c1e5be91f07877933ec7b60c5d12fe88c25a175ac1a2aff392797b6"
+    },
+    {
+      "output": "assets/be92849204bb75c4ecc0dfb92d12c3e6e0e17965.css",
+      "originalPath": "assets/be92849204bb75c4ecc0dfb92d12c3e6e0e17965.css",
+      "sourceUrl": "https://fecdn.luogu.com.cn/yugu/loader.css?ver=20260913",
+      "sha256": "b8818767dafcb4de295dede6503548f4ccf36d8c784f05dd286ce4e781de4801"
+    },
+    {
+      "output": "assets/e21f95b22dc5a685d88aea511e43c2fa00cb64d6.css",
+      "originalPath": "assets/e21f95b22dc5a685d88aea511e43c2fa00cb64d6.css",
+      "sourceUrl": "https://fecdn.luogu.com.cn/columba/MOD4638~2b7563aca6bc5ff1.css",
+      "sha256": "f9dc9bb7386221d55859ccabcd98ecd7d2aacce46479ed57e568f4e0fed6186d"
+    },
+    {
+      "output": "assets/eb3ebe0664ae540faa1c575f1d064488e21a38a6.css",
+      "originalPath": "assets/eb3ebe0664ae540faa1c575f1d064488e21a38a6.css",
+      "sourceUrl": "https://fecdn.luogu.com.cn/columba/MOD9175~2ac6fa83b1335745.css",
+      "sha256": "becb0cf1f75fab88a4c7b32f3d32706ad2d3b5416262ad3e34d49a43858faac2"
+    },
+    {
+      "output": "assets/f15a222a33ae4aed3b14ebfbcb8adac9cd28ffe2.css",
+      "originalPath": "assets/f15a222a33ae4aed3b14ebfbcb8adac9cd28ffe2.css",
+      "sourceUrl": "https://cdn.luogu.com.cn/assets/katex:0.16.7/katex.min.css",
+      "sha256": "eee868e4e3518ad52966fc9280a1feaae6c01e271be4cd0f4766490f60b880f3"
+    },
+    {
+      "output": "assets/ffe4f183aa4bccdba0bc83931b0c91eac1435ee2.css",
+      "originalPath": "assets/ffe4f183aa4bccdba0bc83931b0c91eac1435ee2.css",
+      "sourceUrl": "https://fecdn.luogu.com.cn/yugu/module.33.9aad0853babb00dc4293.css",
+      "sha256": "5e8dcb5eee9612ae3c41fcad45505ea74f3755a9e0cf5998c3dc47e41ec36630"
+    }
+  ]
+}

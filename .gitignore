@@ -13,6 +13,9 @@ node_modules/
 .pnpm-store/
 .npm/
 .yarn/
+.cache/
+.eslintcache
+.lighthouseci/
 coverage/
 .turbo/
 .next/
@@ -24,6 +27,10 @@ npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
 pnpm-debug.log*
+*.orig
+*.rej
+*.patch
+*.zip
 
 # Rust
 target/
@@ -34,6 +41,7 @@ target/
 playwright-report/
 blob-report/
 test-results/
+preview-report/
 visual-baselines/*.actual.png
 visual-baselines/*.diff.png
 

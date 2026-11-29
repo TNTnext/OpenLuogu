@@ -81,7 +81,7 @@ curl 'http://127.0.0.1:8080/api/v1/problems?q=A1000&difficulty=1&limit=20'
 ```bash
 curl -b cookies.txt \
   -H 'content-type: application/json' \
-  -H 'x-csrf-token: YOUR_CSRF_TOKEN' \
+  -H 'x-csrf-token: CSRF_TOKEN' \
   -d '{
     "language": "cpp17",
     "sourceCode": "#include <iostream>\nint main(){long long a,b;std::cin>>a>>b;std::cout<<a+b;}"

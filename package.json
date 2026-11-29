@@ -22,6 +22,6 @@
     "typecheck": "pnpm --filter @openluogu/web typecheck",
     "test": "pnpm --filter @openluogu/web test",
     "test:e2e": "pnpm --filter @openluogu/web test:e2e",
-    "test:visual": "pnpm --filter @openluogu/web test:visual"
+    "previews": "pnpm --filter @openluogu/web previews"
   }
 }
